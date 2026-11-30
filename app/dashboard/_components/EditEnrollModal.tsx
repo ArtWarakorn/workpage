@@ -56,7 +56,7 @@ export default function EditEnrollModal({ enrollment, enrollments, onClose, onSa
   };
 
   return (
-    <Modal ref={modal} title="แก้ไขวันและเวลาเรียน" onClose={onClose}>
+    <Modal ref={modal} title="แก้ไขวันและเวลาเรียน" onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <p className="text-mist">
           <span className="font-semibold text-sky">{enrollment.subject_id}</span> {enrollment.subject?.subject_name}

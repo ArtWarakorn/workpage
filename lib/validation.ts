@@ -36,8 +36,8 @@ export const workStatusSchema = z.strictObject({ work_status: z.boolean(INVALID)
 
 export const loginSchema = z.strictObject(
   {
-    username: z.string(INVALID).trim().min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(100, INVALID),
-    password: z.string(INVALID).min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(200, INVALID),
+    username: z.string('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').trim().min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(100, INVALID),
+    password: z.string('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(200, INVALID),
   },
   'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน',
 );

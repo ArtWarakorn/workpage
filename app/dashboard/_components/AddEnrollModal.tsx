@@ -58,7 +58,7 @@ export default function AddEnrollModal({ subjects, enrollments, onClose, onSaved
   };
 
   return (
-    <Modal ref={modal} title="เพิ่มวิชา" onClose={onClose}>
+    <Modal ref={modal} title="เพิ่มวิชา" onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>
           <SelectField label="วิชา" value={subjectId} onChange={(e) => setSubjectId(e.target.value)} required autoFocus>

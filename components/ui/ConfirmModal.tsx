@@ -32,7 +32,7 @@ export default function ConfirmModal({ title, message, action, onConfirm, onClos
   };
 
   return (
-    <Modal ref={modal} title={title} onClose={onClose}>
+    <Modal ref={modal} title={title} onClose={onClose} busy={pending}>
       <p className="mb-6 text-mist">{message}</p>
       <FormError className="mb-4">{error}</FormError>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">

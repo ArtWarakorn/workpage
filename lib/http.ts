@@ -3,9 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { z } from 'zod';
 import { audit, type AuditContext } from './audit';
-import { getErrorCode, getErrorMessage } from './errors';
+import { getErrorCode, getErrorMessage, isBadData, isUnavailable } from './errors';
 import { LIMITS, allow, type RateLimit } from './rateLimit';
 import { getSession, type Session } from './session';
+
+/** method ที่ไม่แก้ข้อมูล (Next เรียก GET ให้เองเมื่อได้ HEAD) */
+const isRead = (request: NextRequest) => request.method === 'GET' || request.method === 'HEAD';
 
 const MAX_JSON_CHARS = 32 * 1024;
 
@@ -59,12 +62,13 @@ async function run(
 ): Promise<NextResponse> {
   const context = { requestId: randomUUID(), ip: getClientIp(request) };
   try {
-    if (request.method !== 'GET' && !isSameOrigin(request)) {
+    if (!isRead(request) && !isSameOrigin(request)) {
       audit('cross_origin_blocked', context, null, { path: request.nextUrl.pathname });
       throw new HttpError(403, 'คำขอไม่ได้มาจากเว็บไซต์นี้');
     }
     return secure(await handler(context), context.requestId);
-  } catch (err) {
+  } catch (caught) {
+    const err = isBadData(caught) ? new HttpError(400, 'ข้อมูลไม่ถูกต้อง') : caught;
     if (err instanceof HttpError) {
       const response = NextResponse.json({ error: err.message }, { status: err.status });
       if (err.retryAfter) response.headers.set('Retry-After', String(err.retryAfter));
@@ -80,6 +84,14 @@ async function run(
       }),
     );
     audit('server_error', context, null, { path: request.nextUrl.pathname, code: getErrorCode(err) ?? null });
+    if (isUnavailable(err)) {
+      const response = NextResponse.json(
+        { error: `ระบบไม่พร้อมใช้งานชั่วคราว กรุณาลองใหม่ (รหัส ${context.requestId.slice(0, 8)})` },
+        { status: 503 },
+      );
+      response.headers.set('Retry-After', '10');
+      return secure(response, context.requestId);
+    }
     return secure(
       NextResponse.json({ error: `ระบบขัดข้อง กรุณาลองใหม่ (รหัส ${context.requestId.slice(0, 8)})` }, { status: 500 }),
       context.requestId,
@@ -100,7 +112,7 @@ export function userRoute<P = Record<string, never>>(handler: (context: UserCont
       const session = await getSession();
       if (!session) throw new HttpError(401, 'กรุณาเข้าสู่ระบบใหม่');
       const userId = session.user.users_id;
-      if (request.method !== 'GET' && !(await allow(LIMITS.write, String(userId)))) throw tooManyRequests(LIMITS.write);
+      if (!isRead(request) && !(await allow(LIMITS.write, String(userId)))) throw tooManyRequests(LIMITS.write);
       return handler({ ...context, request, params: await params, session, userId });
     });
 }

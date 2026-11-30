@@ -13,12 +13,14 @@ interface ModalProps {
   title: string;
   /** เรียกหลังแอนิเมชันปิดจบ */
   onClose: () => void;
+  /** กำลังบันทึก: ผู้ใช้ปิดเองไม่ได้ จะได้เห็นผลถ้าบันทึกไม่สำเร็จ */
+  busy?: boolean;
   ref?: Ref<ModalHandle>;
   children: ReactNode;
 }
 
 /** <dialog> ของ browser จัดการ focus trap และปุ่ม Esc ให้ */
-export default function Modal({ title, onClose, ref, children }: ModalProps) {
+export default function Modal({ title, onClose, busy = false, ref, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -41,6 +43,9 @@ export default function Modal({ title, onClose, ref, children }: ModalProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+      }}
       // ฟัง close แทน cancel เพราะ browser ปิดเองได้โดยไม่ส่ง cancel เช่น กด Esc ซ้ำหรือปุ่มย้อนกลับบน Android
       onClose={(e) => {
         if (e.target !== e.currentTarget || e.currentTarget.open) return;
@@ -49,7 +54,7 @@ export default function Modal({ title, onClose, ref, children }: ModalProps) {
       }}
       // mousedown: ลากเลือกข้อความออกนอกกรอบแล้วปล่อย จะไม่ปิด modal
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget && !busy) close();
       }}
       className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-full overflow-auto overscroll-contain rounded-t-2xl border-t border-line bg-base text-white backdrop:bg-ink/80 sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl sm:border"
     >
@@ -62,6 +67,7 @@ export default function Modal({ title, onClose, ref, children }: ModalProps) {
             type="button"
             className="-mr-3 grid size-11 shrink-0 place-items-center rounded-lg text-mist hover:bg-raised hover:text-white sm:hidden"
             onClick={close}
+            disabled={busy}
             aria-label="ปิด"
           >
             <Icon name="x" />

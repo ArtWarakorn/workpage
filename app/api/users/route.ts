@@ -16,8 +16,12 @@ const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 export const POST = openRoute(async ({ request, ...context }) => {
   if (!(await allow(LIMITS.register, pseudonymize(context.ip)))) throw tooManyRequests(LIMITS.register);
 
+  if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+    throw new HttpError(415, 'รองรับเฉพาะ multipart/form-data');
+  }
   const length = Number(request.headers.get('content-length'));
-  if (!length || length > MAX_BODY_BYTES) throw new HttpError(413, 'รูปต้องมีขนาดไม่เกิน 4 MB');
+  if (!length) throw new HttpError(411, 'ไม่ทราบขนาดข้อมูล');
+  if (length > MAX_BODY_BYTES) throw new HttpError(413, 'รูปต้องมีขนาดไม่เกิน 4 MB');
 
   const form = await request.formData().catch(() => {
     throw new HttpError(400, 'รูปแบบข้อมูลไม่ถูกต้อง');

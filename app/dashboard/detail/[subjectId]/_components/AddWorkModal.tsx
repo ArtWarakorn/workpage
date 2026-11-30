@@ -48,7 +48,7 @@ export default function AddWorkModal({ subjectId, onClose, onSaved }: AddWorkMod
   };
 
   return (
-    <Modal ref={modal} title="เพิ่มงาน" onClose={onClose}>
+    <Modal ref={modal} title="เพิ่มงาน" onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <TextField
           label="หัวข้อ"

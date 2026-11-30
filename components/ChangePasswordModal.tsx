@@ -39,7 +39,7 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
   };
 
   return (
-    <Modal ref={modal} title="เปลี่ยนรหัสผ่าน" onClose={onClose}>
+    <Modal ref={modal} title="เปลี่ยนรหัสผ่าน" onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <PasswordField
           label="รหัสผ่านปัจจุบัน"

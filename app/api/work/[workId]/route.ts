@@ -24,12 +24,14 @@ export const PATCH = userRoute<Params>(async ({ request, params, userId }) => {
 });
 
 export const DELETE = userRoute<Params>(async ({ params, userId }) => {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('work')
     .delete()
     .eq('work_id', parse(workIdSchema, params.workId))
-    .eq('users_id', userId);
+    .eq('users_id', userId)
+    .select('work_id');
 
   if (error) throw error;
+  if (data.length === 0) throw new HttpError(404, 'ไม่พบงานนี้');
   return NextResponse.json({ success: true });
 });

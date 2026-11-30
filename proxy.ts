@@ -2,7 +2,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const isDev = process.env.NODE_ENV === 'development';
 
+// ชื่อเดียวกับ lib/session.ts
+const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-session' : 'session';
+
 export function proxy(request: NextRequest) {
+  // ตอบ 307 จริงก่อนเริ่ม stream หน้า loading (การตรวจสิทธิ์จริงยังอยู่ที่ requirePageUser)
+  if (/^\/dashboard(\/|$)/.test(request.nextUrl.pathname) && !request.cookies.has(SESSION_COOKIE)) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const supabaseOrigin = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : '';
 
