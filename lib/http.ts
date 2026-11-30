@@ -105,6 +105,19 @@ export function userRoute<P = Record<string, never>>(handler: (context: UserCont
     });
 }
 
+/** endpoint เฉพาะ admin: อ่าน role จากฐานข้อมูลทุก request การถอดสิทธิ์จึงมีผลทันที */
+export function adminRoute<P = Record<string, never>>(handler: (context: UserContext<P>) => Promise<NextResponse>) {
+  return userRoute<P>(async (context) => {
+    if (context.session.user.role !== 'admin') {
+      audit('admin_denied', { requestId: context.requestId, ip: context.ip }, context.userId, {
+        path: context.request.nextUrl.pathname,
+      });
+      throw new HttpError(403, 'เฉพาะผู้ดูแลระบบเท่านั้น');
+    }
+    return handler(context);
+  });
+}
+
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? 'ข้อมูลไม่ถูกต้อง');

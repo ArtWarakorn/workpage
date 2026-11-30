@@ -4,7 +4,11 @@ type Tables = Database['workpage']['Tables'];
 
 export type PublicUser = Omit<Tables['users']['Row'], 'password'>;
 
+export type Role = PublicUser['role'];
+
 export type Subject = Tables['subject']['Row'];
+
+export type AuditEntry = Tables['audit_log']['Row'];
 
 export type Enrollment = Tables['enroll']['Row'] & {
   subject?: Pick<Subject, 'subject_name' | 'subject_detail'> | null;

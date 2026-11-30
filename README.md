@@ -39,6 +39,7 @@ Fully deployed on a free-tier stack — no paid infrastructure required to run o
 ```text
 app/                         Next.js routes, layouts, and global theme
 app/api/                     API route handlers
+app/admin/                   Admin pages (role = admin only)
 app/dashboard/               Dashboard route and its private UI components
 app/dashboard/detail/[subjectId]/
                              Subject detail route and its private UI components

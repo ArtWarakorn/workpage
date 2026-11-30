@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { EXTERNAL_LINKS } from '@/lib/links';
 import type { PublicUser } from '@/types/models';
-import UserMenu, { EXTERNAL_LINKS } from './UserMenu';
+import UserMenu from './UserMenu';
 import BrandMark from './ui/BrandMark';
 
 interface AppHeaderProps {
   user: PublicUser;
   /** กระดิ่งแจ้งเตือน */
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 const linkClass =

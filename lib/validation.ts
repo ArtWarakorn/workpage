@@ -75,6 +75,30 @@ export const registerSchema = z
   .refine((r) => !r.password.toLowerCase().includes(r.users_name.toLowerCase()), 'รหัสผ่านต้องไม่มีชื่อผู้ใช้อยู่ข้างใน')
   .refine((r) => r.password !== r.users_id, 'รหัสผ่านต้องไม่ใช่รหัสนักศึกษา');
 
+export const userIdSchema = z.coerce.number(INVALID).int(INVALID).positive(INVALID).max(2147483647, INVALID);
+
+export const adminUserActionSchema = z.discriminatedUnion(
+  'action',
+  [
+    z.strictObject({
+      action: z.literal('role'),
+      role: z.enum(['user', 'admin'], INVALID),
+      password: z.string(INVALID).min(1, 'กรุณากรอกรหัสผ่านของคุณ').max(200, INVALID),
+    }),
+    z.strictObject({ action: z.literal('active'), is_active: z.boolean(INVALID) }),
+    z.strictObject({ action: z.literal('logout') }),
+  ],
+  INVALID,
+);
+
+const subjectFields = {
+  subject_name: z.string(INVALID).trim().min(1, 'กรุณาใส่ชื่อวิชา').max(150, 'ชื่อวิชายาวได้ไม่เกิน 150 ตัวอักษร'),
+  subject_detail: z.string(INVALID).trim().max(500, 'รายละเอียดยาวได้ไม่เกิน 500 ตัวอักษร').nullable(),
+};
+
+export const newSubjectSchema = z.strictObject({ subject_id: subjectIdSchema, ...subjectFields }, INVALID);
+export const editSubjectSchema = z.strictObject(subjectFields, INVALID);
+
 export const changePasswordSchema = z
   .strictObject(
     {

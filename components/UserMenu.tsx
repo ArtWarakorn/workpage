@@ -5,16 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { EXTERNAL_LINKS } from '@/lib/links';
 import type { PublicUser } from '@/types/models';
 import ChangePasswordModal from './ChangePasswordModal';
 import Icon from './ui/Icon';
 import { useDismiss } from './useDismiss';
-
-export const EXTERNAL_LINKS = [
-  { href: 'https://github.com', label: 'GitHub' },
-  { href: 'https://drive.google.com/drive/home', label: 'Google Drive' },
-  { href: 'https://www.canva.com/', label: 'Canva' },
-];
 
 const itemClass =
   'flex min-h-11 w-full items-center rounded-md px-3 text-left text-white transition-colors hover:bg-raised hover:text-sky';
@@ -71,6 +66,11 @@ export default function UserMenu({ user }: { user: PublicUser }) {
               </a>
             ))}
           </nav>
+          {user.role === 'admin' && (
+            <Link href="/admin" className={itemClass} onClick={close}>
+              จัดการระบบ
+            </Link>
+          )}
           <button
             type="button"
             className={itemClass}

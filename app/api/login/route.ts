@@ -16,7 +16,7 @@ export const POST = openRoute(async ({ request, ...context }) => {
   const [ipAllowed, accountAllowed, { data: user, error }] = await Promise.all([
     allow(LIMITS.loginIp, pseudonymize(context.ip)),
     allow(LIMITS.loginAccount, account),
-    supabase.from('users').select('users_id, password').eq('users_name', username).maybeSingle(),
+    supabase.from('users').select('users_id, password, is_active').eq('users_name', username).maybeSingle(),
   ]);
 
   if (!ipAllowed || !accountAllowed) {
@@ -28,6 +28,12 @@ export const POST = openRoute(async ({ request, ...context }) => {
   if (!(await verifyPassword(password, user?.password)) || !user) {
     audit('login_failed', context, user?.users_id ?? null, { account });
     throw new HttpError(401, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  }
+
+  // บอกหลังรหัสผ่านถูกเท่านั้น คนอื่นจึงใช้เช็กสถานะบัญชีไม่ได้
+  if (!user.is_active) {
+    audit('login_suspended', context, user.users_id);
+    throw new HttpError(403, 'บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ');
   }
 
   await createSession(user.users_id);

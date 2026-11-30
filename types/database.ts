@@ -5,6 +5,8 @@ type UserRow = {
   users_name: string;
   password: string;
   users_profile_url: string | null;
+  role: 'user' | 'admin';
+  is_active: boolean;
 };
 
 type SubjectRow = {

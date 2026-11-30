@@ -8,7 +8,7 @@ git clone https://github.com/ArtWarakorn/workpage
 
 go to this web = https://supabase.com/  "log in"
 
-coppy file database.db and past in SQL Editor, then run supabase/migrations/20261130000000_security.sql
+coppy file database.db and past in SQL Editor, then run every file in supabase/migrations/ (in order)
 in Supabase, open Project Settings > API and add "workpage" to Exposed schemas
 copy .env.example to .env.local and add your SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ENCRYPT_SECRET
 (ENCRYPT_SECRET must be at least 32 characters, the command to create it is in .env.example)
