@@ -44,6 +44,7 @@ app/dashboard/detail/[subjectId]/
                              Subject detail route and its private UI components
 components/ui/               Shared UI primitives (button, field, modal, ...)
 components/notifications/    Shared notification UI
+components/home/             Home page demo
 lib/                         Shared utilities, session checks, and Supabase client
 types/                       Database schema and model types
 ```

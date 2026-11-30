@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await connection();
 
   return (
-    <html lang="th" className={anuphan.variable}>
+    <html lang="th" className={anuphan.variable} data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );

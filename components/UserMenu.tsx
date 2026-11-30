@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { api } from '@/lib/api';
@@ -80,6 +81,9 @@ export default function UserMenu({ user }: { user: PublicUser }) {
           >
             เปลี่ยนรหัสผ่าน
           </button>
+          <Link href="/" className={itemClass}>
+            เกี่ยวกับเว็บนี้
+          </Link>
           <button type="button" className={itemClass} onClick={handleLogout}>
             ออกจากระบบ
           </button>
