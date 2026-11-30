@@ -40,7 +40,7 @@ export default function UserList({ users, adminId }: UserListProps) {
           >
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold break-words">{user.users_name}</span>
+                <span className="min-w-0 font-semibold break-words">{user.users_name}</span>
                 {user.role === 'admin' && (
                   <span className="rounded bg-white px-2 py-0.5 text-sm font-semibold text-ink">ผู้ดูแลระบบ</span>
                 )}
@@ -61,12 +61,15 @@ export default function UserList({ users, adminId }: UserListProps) {
                 <Button variant="quiet" onClick={() => setModal({ type: 'logout', user })}>
                   บังคับออกจากระบบ
                 </Button>
-                <Button
-                  variant={user.is_active ? 'danger' : 'quiet'}
-                  onClick={() => setModal({ type: 'active', user })}
-                >
-                  {user.is_active ? 'ระงับบัญชี' : 'เลิกระงับ'}
-                </Button>
+                {/* admin ต้องถอดสิทธิ์ก่อนจึงระงับได้ */}
+                {user.role !== 'admin' && (
+                  <Button
+                    variant={user.is_active ? 'danger' : 'quiet'}
+                    onClick={() => setModal({ type: 'active', user })}
+                  >
+                    {user.is_active ? 'ระงับบัญชี' : 'เลิกระงับ'}
+                  </Button>
+                )}
               </div>
             )}
           </li>

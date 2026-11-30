@@ -60,7 +60,7 @@ export default function Modal({ title, onClose, busy = false, ref, children }: M
     >
       <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7">
         <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
-          <h2 id={titleId} className="text-xl font-bold">
+          <h2 id={titleId} className="min-w-0 text-xl font-bold break-words">
             {title}
           </h2>
           <button

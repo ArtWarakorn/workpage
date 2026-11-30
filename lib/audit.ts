@@ -3,6 +3,7 @@ import { after } from 'next/server';
 import type { Database } from '@/types/database';
 import { pseudonymize } from './crypto';
 import { getErrorMessage } from './errors';
+import { LIMITS, allow } from './rateLimit';
 import { supabase } from './supabase';
 
 export type AuditEvent =
@@ -35,6 +36,23 @@ const ALERT_EVENTS: ReadonlySet<AuditEvent> = new Set([
   'admin_role_changed',
 ]);
 
+/** เหตุการณ์ที่คนนอกทำให้เกิดได้ไม่จำกัด (login_failed ถูกจำกัดด้วยโควตา login อยู่แล้ว) */
+const THROTTLED_EVENTS: ReadonlySet<AuditEvent> = new Set([
+  'login_rate_limited',
+  'cross_origin_blocked',
+  'server_error',
+  'admin_denied',
+]);
+
+async function isNoise(event: AuditEvent, ipHash: string): Promise<boolean> {
+  if (!THROTTLED_EVENTS.has(event)) return false;
+  try {
+    return !(await allow(LIMITS.auditNoise, `${event}:${ipHash}`));
+  } catch {
+    return false; // ตรวจไม่ได้ = บันทึกไว้ก่อน
+  }
+}
+
 export interface AuditContext {
   requestId: string;
   ip: string;
@@ -48,6 +66,8 @@ export function audit(event: AuditEvent, context: AuditContext, userId: number |
     const entry = { event, users_id: userId, ip_hash: pseudonymize(context.ip), request_id: context.requestId, detail };
     // JSON.stringify ทำให้ขึ้นบรรทัดใหม่ปลอมใน log ไม่ได้
     console.log(JSON.stringify({ audit: true, ...entry }));
+
+    if (await isNoise(event, entry.ip_hash)) return;
 
     const { error } = await supabase.from('audit_log').insert(entry);
     if (error) console.error(JSON.stringify({ auditWriteFailed: true, event, message: error.message }));

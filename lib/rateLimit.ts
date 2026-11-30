@@ -13,6 +13,8 @@ export const LIMITS = {
   // ต่อ IP และเผื่อไว้ เพราะนักศึกษาอาจใช้ Wi-Fi มหาวิทยาลัยร่วมกัน
   register: { name: 'register-ip', limit: 20, windowSeconds: 3600 },
   password: { name: 'password-user', limit: 5, windowSeconds: 900 },
+  // กันคนนอกยิงรัวจน audit log เต็มและแจ้งเตือนท่วม
+  auditNoise: { name: 'audit-noise', limit: 20, windowSeconds: 900 },
   write: { name: 'write-user', limit: 120, windowSeconds: 60 },
 } satisfies Record<string, RateLimit>;
 

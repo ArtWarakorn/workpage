@@ -12,7 +12,7 @@
 | A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server, อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
 | A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี, รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
 | A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git | `lib/image.ts`, migration |
-| A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook | `lib/audit.ts` |
+| A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook, จำกัดเหตุการณ์ที่คนนอกยิงรัวได้ | `lib/audit.ts` |
 | A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ | `lib/http.ts`, `app/error.tsx` |
 
 ## ตั้งค่า
@@ -25,6 +25,7 @@
 
 - `users.role = 'admin'` และ `is_active` เท่านั้นที่เข้า `/admin` ได้ คนอื่นเห็น 404 และ API ตอบ 403 พร้อมบันทึก
 - เปลี่ยนสิทธิ์ต้องยืนยันรหัสผ่านตัวเอง แก้สิทธิ์หรือสถานะของตัวเองไม่ได้
+- ระงับหรือเลิกระงับ admin ต้องถอดสิทธิ์ก่อน จะได้ไม่ข้ามการยืนยันรหัสผ่าน
 - ฐานข้อมูลบังคับให้มี admin ที่ใช้งานได้อย่างน้อยหนึ่งคน
 - เปลี่ยนสิทธิ์หรือระงับบัญชีจะตัด session ของบัญชีนั้นทันที
 

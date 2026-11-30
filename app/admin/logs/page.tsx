@@ -6,6 +6,9 @@ import { formatThaiDateTime } from '@/lib/date';
 import { requirePageAdmin } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import AdminShell from '../_components/AdminShell';
+import { adminMetadata } from '../_components/metadata';
+
+export const generateMetadata = adminMetadata;
 
 const PAGE_SIZE = 50;
 
@@ -76,7 +79,7 @@ export default async function AdminLogsPage({ searchParams }: AdminLogsPageProps
   return (
     <AdminShell user={admin} current="/admin/logs">
       <form className="mb-6 flex items-end gap-2" action="/admin/logs">
-        <SelectField label="เหตุการณ์" className="max-w-sm flex-1" name="event" defaultValue={event}>
+        <SelectField label="เหตุการณ์" className="max-w-sm flex-1" name="event" key={event} defaultValue={event}>
           <option value="">ทั้งหมด</option>
           {Object.entries(EVENT_TH).map(([value, label]) => (
             <option key={value} value={value}>
@@ -110,7 +113,7 @@ export default async function AdminLogsPage({ searchParams }: AdminLogsPageProps
                   </p>
                 )}
               </div>
-              <p className="text-sm break-words text-mist desk:text-right desk:leading-6">
+              <p className="min-w-0 text-sm break-words text-mist desk:text-right desk:leading-6">
                 {entry.users_id === null ? 'ไม่ทราบผู้ใช้' : `${names.get(entry.users_id) ?? ''} (${entry.users_id})`}
               </p>
             </li>

@@ -20,17 +20,26 @@ async function confirmPassword(adminId: number, password: string, context: Audit
   }
 }
 
-async function updateUser(targetId: number, changes: { role?: Role; is_active?: boolean }) {
+async function getRole(targetId: number): Promise<Role> {
+  const { data, error } = await supabase.from('users').select('role').eq('users_id', targetId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new HttpError(404, 'ไม่พบผู้ใช้');
+  return data.role;
+}
+
+/** แก้เฉพาะเมื่อ role ยังตรงกับที่ตรวจไว้ กันถูกเปลี่ยนสิทธิ์ระหว่างทาง */
+async function updateUser(targetId: number, currentRole: Role, changes: { role?: Role; is_active?: boolean }) {
   const { data, error } = await supabase
     .from('users')
     .update(changes)
     .eq('users_id', targetId)
+    .eq('role', currentRole)
     .select('users_id')
     .maybeSingle();
   // trigger keep_one_admin
   if (getErrorCode(error) === 'WP001') throw new HttpError(409, 'ต้องมีผู้ดูแลระบบที่ใช้งานได้อย่างน้อยหนึ่งคน');
   if (error) throw error;
-  if (!data) throw new HttpError(404, 'ไม่พบผู้ใช้');
+  if (!data) throw new HttpError(409, 'สิทธิ์ของผู้ใช้เพิ่งเปลี่ยน โหลดหน้าใหม่แล้วลองอีกครั้ง');
 }
 
 export const PATCH = adminRoute<{ id: string }>(async ({ request, params, userId, requestId, ip }) => {
@@ -40,13 +49,19 @@ export const PATCH = adminRoute<{ id: string }>(async ({ request, params, userId
 
   if (targetId === userId) throw new HttpError(409, 'แก้สิทธิ์หรือสถานะของตัวเองไม่ได้');
 
+  const currentRole = await getRole(targetId);
+  // ระงับ admin ให้ผลเหมือนถอดสิทธิ์ จึงต้องถอดสิทธิ์ก่อน ซึ่งต้องยืนยันรหัสผ่าน
+  if (body.action === 'active' && currentRole === 'admin') {
+    throw new HttpError(409, 'ต้องถอดสิทธิ์ผู้ดูแลก่อน จึงจะระงับหรือเลิกระงับบัญชีได้');
+  }
+
   let event: AuditEvent;
   if (body.action === 'role') {
     await confirmPassword(userId, body.password, context);
-    await updateUser(targetId, { role: body.role });
+    await updateUser(targetId, currentRole, { role: body.role });
     event = 'admin_role_changed';
   } else if (body.action === 'active') {
-    await updateUser(targetId, { is_active: body.is_active });
+    await updateUser(targetId, currentRole, { is_active: body.is_active });
     event = body.is_active ? 'admin_user_restored' : 'admin_user_suspended';
   } else {
     event = 'admin_sessions_revoked';

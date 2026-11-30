@@ -45,7 +45,7 @@ export default function SubjectModal({ subject, onClose, onSaved }: SubjectModal
   };
 
   return (
-    <Modal ref={modal} title={subject ? `แก้ไข ${subject.subject_id}` : 'เพิ่มรายวิชา'} onClose={onClose}>
+    <Modal ref={modal} title={subject ? `แก้ไข ${subject.subject_id}` : 'เพิ่มรายวิชา'} onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {!subject && (
           <TextField

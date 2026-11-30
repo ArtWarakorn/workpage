@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { audit } from '@/lib/audit';
 import { pseudonymize } from '@/lib/crypto';
 import { HttpError, openRoute, readJson, tooManyRequests } from '@/lib/http';
-import { verifyPassword } from '@/lib/password';
+import { hashPassword, needsRehash, verifyPassword } from '@/lib/password';
 import { LIMITS, allow } from '@/lib/rateLimit';
 import { createSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -37,6 +37,17 @@ export const POST = openRoute(async ({ request, ...context }) => {
   }
 
   await createSession(user.users_id);
+  if (needsRehash(user.password)) {
+    after(async () => {
+      // เทียบ hash เดิมด้วย กันทับรหัสผ่านที่เพิ่งเปลี่ยน
+      const { error: rehashError } = await supabase
+        .from('users')
+        .update({ password: await hashPassword(password) })
+        .eq('users_id', user.users_id)
+        .eq('password', user.password);
+      if (rehashError) console.error(JSON.stringify({ requestId: context.requestId, rehashFailed: rehashError.message }));
+    });
+  }
   audit('login_success', context, user.users_id);
   return NextResponse.json({ success: true });
 });

@@ -5,18 +5,22 @@ import { hashPassword, verifyPassword } from '@/lib/password';
 import { LIMITS, allow } from '@/lib/rateLimit';
 import { createSession, revokeAllSessions } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { changePasswordSchema } from '@/lib/validation';
+import { changePasswordSchema, isPersonalPassword } from '@/lib/validation';
 
 export const POST = userRoute(async ({ request, userId, ...context }) => {
   const body = await readJson(request, changePasswordSchema);
   if (!(await allow(LIMITS.password, String(userId)))) throw tooManyRequests(LIMITS.password);
 
-  const { data, error } = await supabase.from('users').select('password').eq('users_id', userId).single();
+  const { data, error } = await supabase.from('users').select('password, users_name').eq('users_id', userId).single();
   if (error) throw error;
 
   if (!(await verifyPassword(body.current_password, data.password))) {
     audit('password_change_failed', context, userId);
     throw new HttpError(400, 'รหัสผ่านปัจจุบันไม่ถูกต้อง');
+  }
+
+  if (isPersonalPassword(body.new_password, userId, data.users_name)) {
+    throw new HttpError(400, 'รหัสผ่านต้องไม่มีชื่อผู้ใช้ และต้องไม่ใช่รหัสนักศึกษา');
   }
 
   const { error: updateError } = await supabase

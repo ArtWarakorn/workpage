@@ -1,7 +1,10 @@
 import { requirePageAdmin } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import AdminShell from '../_components/AdminShell';
+import { adminMetadata } from '../_components/metadata';
 import SubjectList from '../_components/SubjectList';
+
+export const generateMetadata = adminMetadata;
 
 export default async function AdminSubjectsPage() {
   const admin = await requirePageAdmin();

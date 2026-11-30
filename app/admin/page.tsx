@@ -4,7 +4,10 @@ import { TextField } from '@/components/ui/Field';
 import { requirePageAdmin } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import AdminShell from './_components/AdminShell';
+import { adminMetadata } from './_components/metadata';
 import UserList from './_components/UserList';
+
+export const generateMetadata = adminMetadata;
 
 const PAGE_SIZE = 50;
 
@@ -15,12 +18,13 @@ interface AdminUsersPageProps {
 export default async function AdminUsersPage({ searchParams }: AdminUsersPageProps) {
   const admin = await requirePageAdmin();
   const params = await searchParams;
-  const q = typeof params.q === 'string' ? params.q.trim().slice(0, 50) : '';
+  const q = typeof params.q === 'string' ? params.q.replace(/\p{Cc}/gu, '').trim().slice(0, 50) : '';
   const page = Math.min(Math.max(Number.parseInt(String(params.page ?? '1'), 10) || 1, 1), 10_000);
   const from = (page - 1) * PAGE_SIZE;
 
   let query = supabase.from('users').select('users_id, users_name, users_profile_url, role, is_active');
-  if (/^\d{1,9}$/.test(q)) query = query.eq('users_id', Number(q));
+  if (/^\d{1,9}$/.test(q)) query = query.or(`users_id.eq.${Number(q)},users_name.ilike.*${q}*`);
+  // ชื่อผู้ใช้เป็นตัวเลขล้วนได้ จึงค้นทั้งรหัสและชื่อ (q เป็นตัวเลขเท่านั้น ใส่ใน filter ได้ปลอดภัย)
   // หนีอักขระพิเศษของ LIKE ให้ค้นตามตัวอักษรจริง
   else if (q) query = query.ilike('users_name', `%${q.replace(/[\\%_*]/g, '\\$&')}%`);
 
@@ -39,6 +43,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           className="max-w-sm flex-1"
           type="search"
           name="q"
+          key={q}
           defaultValue={q}
           maxLength={50}
         />

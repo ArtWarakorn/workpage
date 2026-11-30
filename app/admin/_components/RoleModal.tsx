@@ -38,7 +38,7 @@ export default function RoleModal({ user, onClose, onSaved }: RoleModalProps) {
   };
 
   return (
-    <Modal ref={modal} title={`${action} ${user.users_name}?`} onClose={onClose}>
+    <Modal ref={modal} title={`${action} ${user.users_name}?`} onClose={onClose} busy={isSaving}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <p className="text-mist">
           {role === 'admin'

@@ -5,7 +5,14 @@ import { isValidTime, toMinutes } from './time';
 const INVALID = 'ข้อมูลไม่ถูกต้อง';
 
 export const subjectIdSchema = z.string(INVALID).regex(/^[A-Za-z0-9_-]{1,20}$/, 'รหัสวิชาไม่ถูกต้อง');
-export const workIdSchema = z.coerce.number(INVALID).int(INVALID).positive(INVALID).max(2147483647, INVALID);
+// รับเฉพาะเลขฐานสิบ (z.coerce รับ "0x2" และ "1e0" ด้วย) ไม่เกินขนาด integer ของ Postgres
+const idSchema = z
+  .string(INVALID)
+  .regex(/^[1-9]\d{0,9}$/, INVALID)
+  .transform(Number)
+  .refine((id) => id <= 2147483647, INVALID);
+export const workIdSchema = idSchema;
+export const userIdSchema = idSchema;
 
 const timeSchema = z.string(INVALID).refine(isValidTime, 'เวลาไม่ถูกต้อง');
 
@@ -75,18 +82,19 @@ export const registerSchema = z
   .refine((r) => !r.password.toLowerCase().includes(r.users_name.toLowerCase()), 'รหัสผ่านต้องไม่มีชื่อผู้ใช้อยู่ข้างใน')
   .refine((r) => r.password !== r.users_id, 'รหัสผ่านต้องไม่ใช่รหัสนักศึกษา');
 
-export const userIdSchema = z.coerce.number(INVALID).int(INVALID).positive(INVALID).max(2147483647, INVALID);
-
 export const adminUserActionSchema = z.discriminatedUnion(
   'action',
   [
-    z.strictObject({
-      action: z.literal('role'),
-      role: z.enum(['user', 'admin'], INVALID),
-      password: z.string(INVALID).min(1, 'กรุณากรอกรหัสผ่านของคุณ').max(200, INVALID),
-    }),
-    z.strictObject({ action: z.literal('active'), is_active: z.boolean(INVALID) }),
-    z.strictObject({ action: z.literal('logout') }),
+    z.strictObject(
+      {
+        action: z.literal('role'),
+        role: z.enum(['user', 'admin'], INVALID),
+        password: z.string('กรุณากรอกรหัสผ่านของคุณ').min(1, 'กรุณากรอกรหัสผ่านของคุณ').max(200, INVALID),
+      },
+      INVALID,
+    ),
+    z.strictObject({ action: z.literal('active'), is_active: z.boolean(INVALID) }, INVALID),
+    z.strictObject({ action: z.literal('logout') }, INVALID),
   ],
   INVALID,
 );
@@ -96,8 +104,17 @@ const subjectFields = {
   subject_detail: z.string(INVALID).trim().max(500, 'รายละเอียดยาวได้ไม่เกิน 500 ตัวอักษร').nullable(),
 };
 
-export const newSubjectSchema = z.strictObject({ subject_id: subjectIdSchema, ...subjectFields }, INVALID);
+export const newSubjectSchema = z.strictObject(
+  // ตัวพิมพ์ใหญ่เสมอ กัน csc350 กับ CSC350 เป็นคนละวิชา
+  { subject_id: subjectIdSchema.toUpperCase(), ...subjectFields },
+  INVALID,
+);
 export const editSubjectSchema = z.strictObject(subjectFields, INVALID);
+
+/** ใช้ตอนเปลี่ยนรหัสผ่าน ให้เข้มเท่าตอนสมัคร (ชื่อเก่าที่สั้นกว่า 3 ตัวไม่นำมาตรวจ) */
+export const isPersonalPassword = (password: string, userId: number, userName: string) =>
+  password === String(userId) ||
+  (userName.length >= 3 && password.toLowerCase().includes(userName.toLowerCase()));
 
 export const changePasswordSchema = z
   .strictObject(
