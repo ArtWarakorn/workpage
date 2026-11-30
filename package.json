@@ -11,7 +11,7 @@
     "create-bucket": "tsx create_bucket.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.108.2",
+    "@supabase/supabase-js": "^2.119.2",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "next": "16.4.6",
