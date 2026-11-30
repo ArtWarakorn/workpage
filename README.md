@@ -25,7 +25,8 @@ Workpage starts with your **class schedule**, not a blank task list. Every task 
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js |
+| Language | TypeScript (strict) |
+| Frontend | Next.js, React, Tailwind CSS v4 |
 | Backend | Next.js (API routes) |
 | Database | Supabase (PostgreSQL) |
 | Auth | Supabase Auth |
@@ -36,13 +37,15 @@ Fully deployed on a free-tier stack — no paid infrastructure required to run o
 ## 📁 Project Structure
 
 ```text
-app/                         Next.js routes, layouts, and global styles
+app/                         Next.js routes, layouts, and global theme
 app/api/                     API route handlers
 app/dashboard/[userId]/      Dashboard route and its private UI components
 app/dashboard/[userId]/detail/[subjectId]/
                              Subject detail route and its private UI components
+components/ui/               Shared UI primitives (button, field, modal, ...)
 components/notifications/    Shared notification UI
-lib/                         Shared utilities and Supabase client
+lib/                         Shared utilities, session checks, and Supabase client
+types/                       Database schema and model types
 ```
 
 Route-specific components live in `_components/` folders so they stay close to
@@ -64,7 +67,10 @@ npm install
 
 # Set up environment variables
 cp .env.example .env.local
-# Add your Supabase URL and anon key to .env.local
+# Add your Supabase URL, service role key, and ENCRYPT_SECRET to .env.local
+
+# Create the profile image bucket (first time only)
+npm run create-bucket
 
 # Run the dev server
 npm run dev
@@ -75,8 +81,9 @@ Open [http://localhost:3000](http://localhost:3000) to view it locally.
 ### Environment Variables
 
 ```
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+ENCRYPT_SECRET=random_32_byte_hex
 ```
 
 ## 🗺️ Roadmap / Ideas for Future Improvement
