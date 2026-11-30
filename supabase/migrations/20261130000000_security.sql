@@ -72,11 +72,11 @@ create index if not exists work_user_subject_due_idx on workpage.work (users_id,
 
 do $$
 begin
-    if not exists (select 1 from pg_constraint where conname = 'enroll_schedule_check') then
+    if not exists (select 1 from pg_constraint where conname = 'enroll_schedule_check' and conrelid = 'workpage.enroll'::regclass) then
         alter table workpage.enroll add constraint enroll_schedule_check
             check (enroll_day in ('Mon','Tue','Wed','Thu','Fri','Sat','Sun') and end_time > start_time) not valid;
     end if;
-    if not exists (select 1 from pg_constraint where conname = 'work_length_check') then
+    if not exists (select 1 from pg_constraint where conname = 'work_length_check' and conrelid = 'workpage.work'::regclass) then
         alter table workpage.work add constraint work_length_check
             check (char_length(work_title) between 1 and 200 and char_length(coalesce(work_detail, '')) <= 5000) not valid;
     end if;

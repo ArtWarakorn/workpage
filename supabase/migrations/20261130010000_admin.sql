@@ -6,7 +6,8 @@ alter table workpage.users add column if not exists is_active boolean not null d
 
 do $$
 begin
-    if not exists (select 1 from pg_constraint where conname = 'users_role_check') then
+    -- ต้องระบุตาราง เพราะ schema อื่นในฐานข้อมูลเดียวกันอาจมี constraint ชื่อนี้
+    if not exists (select 1 from pg_constraint where conname = 'users_role_check' and conrelid = 'workpage.users'::regclass) then
         alter table workpage.users add constraint users_role_check check (role in ('user', 'admin'));
     end if;
 end $$;
