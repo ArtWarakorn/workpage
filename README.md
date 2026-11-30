@@ -70,6 +70,7 @@ cp .env.example .env.local
 # Add your Supabase URL, service role key, and ENCRYPT_SECRET to .env.local
 
 # Run database.db, then supabase/migrations/*.sql, in the Supabase SQL Editor
+# Then add "workpage" to Exposed schemas in Project Settings > API
 
 # Create the profile image bucket (first time only)
 npm run create-bucket

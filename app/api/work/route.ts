@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { todayInThailand } from '@/lib/deadline';
 import { getErrorCode } from '@/lib/errors';
 import { HttpError, parse, readJson, userRoute } from '@/lib/http';
 import { supabase } from '@/lib/supabase';
@@ -21,7 +22,13 @@ export const POST = userRoute(async ({ request, userId }) => {
 
   const { data, error } = await supabase
     .from('work')
-    .insert({ ...body, work_detail: body.work_detail || null, users_id: userId })
+    .insert({
+      ...body,
+      work_detail: body.work_detail || null,
+      // ค่าเริ่มต้นในฐานข้อมูลเป็นวันที่ UTC ซึ่งช้าไปหนึ่งวันในช่วง 00:00-07:00 ของไทย
+      work_date_start: todayInThailand(),
+      users_id: userId,
+    })
     .select()
     .single();
 

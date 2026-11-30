@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import AppHeader from '@/components/AppHeader';
 import NotificationCenter from '@/components/notifications/NotificationCenter';
@@ -30,6 +31,7 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
   const [subjects, setSubjects] = useState(initialSubjects ?? []);
   const [modal, setModal] = useState<OpenModal | null>(null);
   const [error, setError] = useState('');
+  const router = useRouter();
   const toast = useToast();
   const closeModal = useCallback(() => setModal(null), []);
 
@@ -64,11 +66,14 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
   const handleSaved = (message: string) => {
     toast(message);
     void loadEnrollments();
+    // ล้าง cache ของ router ไม่งั้นกดย้อนกลับแล้วจะเห็นข้อมูลก่อนแก้
+    router.refresh();
   };
 
   const handleClear = async () => {
     await api('/api/enroll', { method: 'DELETE' });
     setEnrollments([]);
+    router.refresh();
     toast('ลบตารางเรียนทั้งหมดแล้ว');
   };
 

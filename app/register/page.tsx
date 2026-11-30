@@ -9,6 +9,7 @@ import Button, { buttonClass } from '@/components/ui/Button';
 import { FileField, FormError, PasswordField, TextField } from '@/components/ui/Field';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import { MAX_IMAGE_BYTES } from '@/lib/image';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function RegisterPage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [imageFailed, setImageFailed] = useState(false);
   const [form, setForm] = useState({
     users_id: '',
     users_name: '',
@@ -47,6 +49,11 @@ export default function RegisterPage() {
       setError('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
       return;
     }
+    // Vercel ปฏิเสธ body ที่เกิน 4.5 MB ก่อนถึง API จึงต้องบอกผู้ใช้ตั้งแต่ตรงนี้
+    if (file && file.size > MAX_IMAGE_BYTES) {
+      setError('รูปต้องมีขนาดไม่เกิน 4 MB');
+      return;
+    }
 
     setError('');
     setIsSaving(true);
@@ -56,12 +63,26 @@ export default function RegisterPage() {
       body.set('users_name', form.users_name);
       body.set('password', form.password);
       if (file) body.set('file', file);
-      await api('/api/users', { method: 'POST', body });
+      const result = await api<{ imageSaved?: boolean }>('/api/users', { method: 'POST', body });
+      if (result.imageSaved === false) {
+        setImageFailed(true);
+        return;
+      }
       router.push('/login');
     } catch (err) {
       setError(getErrorMessage(err));
       setIsSaving(false);
     }
+  }
+
+  if (imageFailed) {
+    return (
+      <AuthShell title="สร้างบัญชีแล้ว" subtitle="บัญชีใช้งานได้ตามปกติ แต่บันทึกรูปโปรไฟล์ไม่สำเร็จ">
+        <Link href="/login" className={buttonClass('primary', 'w-full')}>
+          เข้าสู่ระบบ
+        </Link>
+      </AuthShell>
+    );
   }
 
   return (

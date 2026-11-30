@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppHeader from '@/components/AppHeader';
 import NotificationCenter from '@/components/notifications/NotificationCenter';
 import Button from '@/components/ui/Button';
@@ -48,6 +49,8 @@ export default function DetailClient({
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const router = useRouter();
+  const savingIds = useRef(new Set<number>());
   const toast = useToast();
   const closeModal = useCallback(() => setModal(null), []);
 
@@ -69,12 +72,17 @@ export default function DetailClient({
   const loadWorks = useCallback(async () => {
     try {
       setWorks(await api<Work[]>(worksPath));
+      setError('');
     } catch (err) {
       setError(getErrorMessage(err));
     }
   }, [worksPath]);
 
-  const refreshNotifications = () => setRefreshKey((key) => key + 1);
+  const afterChange = () => {
+    setRefreshKey((key) => key + 1);
+    // ล้าง cache ของ router ไม่งั้นกดย้อนกลับแล้วจะเห็นข้อมูลก่อนแก้
+    router.refresh();
+  };
 
   useEffect(() => {
     if (initialSubject && initialWorks) return;
@@ -102,15 +110,20 @@ export default function DetailClient({
 
   // Optimistic update: เปลี่ยนหน้าจอก่อน แล้วย้อนกลับถ้าบันทึกไม่สำเร็จ
   const saveStatus = async (workId: number, sent: boolean) => {
+    // กดรัวๆ อาจถึง server สลับลำดับ แล้วสถานะที่บันทึกไม่ตรงกับหน้าจอ
+    if (savingIds.current.has(workId)) return;
+    savingIds.current.add(workId);
     setError('');
     animateUpdate(() => setStatus(workId, sent));
     try {
       await api(`/api/work/${workId}`, { method: 'PATCH', body: { work_status: sent } });
-      refreshNotifications();
+      afterChange();
       toast(sent ? 'บันทึกว่าส่งแล้ว' : 'ยกเลิกการส่งแล้ว', () => saveStatus(workId, !sent));
     } catch (err) {
       animateUpdate(() => setStatus(workId, !sent));
       setError(getErrorMessage(err));
+    } finally {
+      savingIds.current.delete(workId);
     }
   };
 
@@ -119,7 +132,9 @@ export default function DetailClient({
 
   const handleDeleteDone = async () => {
     await api(`/api/work/done?subjectId=${encodeURIComponent(subjectId)}`, { method: 'DELETE' });
-    await loadWorks();
+    setWorks((prev) => prev.filter((w) => !w.work_status));
+    setError('');
+    afterChange();
     toast('ลบงานที่ส่งแล้วเรียบร้อย');
   };
 
@@ -216,7 +231,7 @@ export default function DetailClient({
           onSaved={() => {
             toast('เพิ่มงานแล้ว');
             void loadWorks();
-            refreshNotifications();
+            afterChange();
           }}
         />
       )}

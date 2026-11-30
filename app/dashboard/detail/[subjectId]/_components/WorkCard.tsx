@@ -27,7 +27,7 @@ export default function WorkCard({ work, onToggle }: WorkCardProps) {
           {sent ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className={`text-lg font-semibold break-words ${sent ? 'text-mist' : ''}`}>{work.work_title}</h3>
+          <h3 className={`min-w-0 text-lg font-semibold break-words ${sent ? 'text-mist' : ''}`}>{work.work_title}</h3>
           {!sent && deadline.urgency !== 'nodate' && <DeadlineBadge deadline={deadline} />}
         </div>
         {work.work_detail && (

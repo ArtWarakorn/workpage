@@ -21,27 +21,30 @@ export default function Modal({ title, onClose, ref, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  const close = useCallback(() => {
-    if (!dialogRef.current?.open) return;
-    dialogRef.current.close();
-    setTimeout(onClose, EXIT_MS);
-  }, [onClose]);
+  const exitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const close = useCallback(() => dialogRef.current?.close(), []);
 
   useImperativeHandle(ref, () => ({ close }), [close]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
-    return () => dialog?.close();
+    return () => {
+      clearTimeout(exitTimer.current);
+      dialog?.close();
+    };
   }, []);
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
+      // ฟัง close แทน cancel เพราะ browser ปิดเองได้โดยไม่ส่ง cancel เช่น กด Esc ซ้ำหรือปุ่มย้อนกลับบน Android
+      onClose={(e) => {
+        if (e.target !== e.currentTarget || e.currentTarget.open) return;
+        clearTimeout(exitTimer.current);
+        exitTimer.current = setTimeout(onClose, EXIT_MS);
       }}
       // mousedown: ลากเลือกข้อความออกนอกกรอบแล้วปล่อย จะไม่ปิด modal
       onMouseDown={(e) => {

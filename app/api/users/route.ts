@@ -70,7 +70,12 @@ export const POST = openRoute(async ({ request, ...context }) => {
       .from('users')
       .update({ users_profile_url: bucket.getPublicUrl(fileName).data.publicUrl })
       .eq('users_id', userId);
-    if (updateError) throw updateError;
+    // บัญชีสร้างแล้ว ถ้าตอบ error ผู้ใช้จะสมัครซ้ำแล้วเจอว่าชื่อถูกใช้
+    if (updateError) {
+      console.error(JSON.stringify({ requestId: context.requestId, profileUpdateFailed: updateError.message }));
+      await bucket.remove([fileName]);
+      return NextResponse.json({ success: true, imageSaved: false }, { status: 201 });
+    }
   }
 
   return NextResponse.json({ success: true }, { status: 201 });

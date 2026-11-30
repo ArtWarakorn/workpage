@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Button, { buttonClass } from '@/components/ui/Button';
 import DeadlineBadge from '@/components/ui/Badge';
@@ -44,6 +45,7 @@ export default function NotificationCenter({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const toast = useToast();
   const close = useCallback(() => setIsOpen(false), []);
   useDismiss(wrapperRef, isOpen, close);
@@ -79,6 +81,8 @@ export default function NotificationCenter({
     try {
       await api(`/api/work/${workId}`, { method: 'PATCH', body: { work_status: sent } });
       onWorkUpdated?.();
+      // ล้าง cache ของ router ไม่งั้นกดย้อนกลับแล้วจะเห็นข้อมูลก่อนแก้
+      router.refresh();
       if (sent) toast('บันทึกว่าส่งแล้ว', () => saveStatus(workId, false));
     } catch (err) {
       setStatus(workId, !sent);

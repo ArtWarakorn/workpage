@@ -7,6 +7,9 @@ export async function api<T>(path: string, init?: { method: string; body?: unkno
       headers: isForm ? undefined : { 'Content-Type': 'application/json' },
       body: isForm ? (init.body as FormData) : JSON.stringify(init.body),
     }),
+  }).catch(() => {
+    // ข้อความของ browser เป็นภาษาอังกฤษ เช่น Failed to fetch
+    throw new Error('เชื่อมต่อระบบไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
   });
 
   // session หมดอายุระหว่างใช้งาน: โหลดหน้าใหม่ทั้งหมดเพื่อล้างข้อมูลที่ค้างในหน้า

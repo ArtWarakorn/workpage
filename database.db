@@ -82,3 +82,10 @@ CREATE TABLE workpage.enroll (
     end_time time,
     PRIMARY KEY (users_id, subject_id)
 );
+
+-- ============================================
+-- สิทธิ์ของ server (schema ใหม่ไม่มีสิทธิ์ให้ service_role อัตโนมัติ)
+-- ============================================
+GRANT USAGE ON SCHEMA workpage TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA workpage TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA workpage TO service_role;
