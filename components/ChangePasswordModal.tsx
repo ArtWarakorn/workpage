@@ -65,7 +65,7 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
           onChange={(e) => setForm({ ...form, confirm: e.target.value })}
         />
         <FormError>{error}</FormError>
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button variant="quiet" onClick={() => modal.current?.close()} disabled={isSaving}>
             ยกเลิก
           </Button>

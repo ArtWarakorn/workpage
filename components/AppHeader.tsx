@@ -20,10 +20,10 @@ export default function AppHeader({ user, children }: AppHeaderProps) {
       className="sticky top-0 z-30 border-b border-line bg-sunken pt-[env(safe-area-inset-top)]"
       style={{ viewTransitionName: 'header' }}
     >
-      <div className="flex min-h-16 items-center gap-3 px-4 desk:gap-8 desk:px-6">
+      <div className="flex min-h-16 items-center gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] desk:gap-8 desk:px-6 short:min-h-13">
         <Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-md">
           <BrandMark />
-          <span className="font-bold">ตารางเรียน</span>
+          <span className="font-bold whitespace-nowrap">ตารางเรียน</span>
         </Link>
         <nav className="hidden gap-6 desk:flex" aria-label="ลิงก์ที่ใช้บ่อย">
           {EXTERNAL_LINKS.map(({ href, label }) => (

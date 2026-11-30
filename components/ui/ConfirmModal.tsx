@@ -35,7 +35,7 @@ export default function ConfirmModal({ title, message, action, onConfirm, onClos
     <Modal ref={modal} title={title} onClose={onClose}>
       <p className="mb-6 text-mist">{message}</p>
       <FormError className="mb-4">{error}</FormError>
-      <div className="flex justify-end gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <Button variant="quiet" onClick={() => modal.current?.close()} disabled={pending}>
           ยกเลิก
         </Button>

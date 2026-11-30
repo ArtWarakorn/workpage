@@ -27,6 +27,16 @@ export const DAY_TH: Record<Day, string> = {
   Sun: 'อาทิตย์',
 };
 
+export const DAY_SHORT_TH: Record<Day, string> = {
+  Mon: 'จ.',
+  Tue: 'อ.',
+  Wed: 'พ.',
+  Thu: 'พฤ.',
+  Fri: 'ศ.',
+  Sat: 'ส.',
+  Sun: 'อา.',
+};
+
 export function isDay(value: unknown): value is Day {
   return DAYS.some((day) => day === value);
 }

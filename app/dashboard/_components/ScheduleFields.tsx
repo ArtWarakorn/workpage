@@ -17,7 +17,12 @@ interface ScheduleFieldsProps {
 export default function ScheduleFields({ value, onChange }: ScheduleFieldsProps) {
   return (
     <>
-      <SelectField label="วัน" value={value.day} onChange={(e) => onChange({ ...value, day: e.target.value })}>
+      <SelectField
+        label="วัน"
+        className="col-span-2 sm:col-span-1"
+        value={value.day}
+        onChange={(e) => onChange({ ...value, day: e.target.value })}
+      >
         {DAYS.map((day) => (
           <option key={day} value={day}>
             {DAY_TH[day]}

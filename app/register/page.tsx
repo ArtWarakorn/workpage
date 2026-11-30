@@ -85,6 +85,9 @@ export default function RegisterPage() {
           value={form.users_name}
           onChange={handleChange}
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="ใช้ตอนเข้าสู่ระบบ"
           minLength={3}
           maxLength={50}

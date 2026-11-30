@@ -119,7 +119,7 @@ export default function NotificationCenter({
       </button>
 
       {isOpen && (
-        <div className="fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex max-h-[75dvh] origin-top-right animate-drop flex-col overflow-hidden rounded-2xl border border-line bg-base desk:absolute desk:inset-x-auto desk:top-13 desk:right-0 desk:w-[27rem]">
+        <div className="fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex max-h-[calc(100dvh-6rem)] origin-top-right animate-drop flex-col overflow-hidden rounded-2xl border border-line bg-base desk:absolute desk:inset-x-auto desk:top-13 desk:right-0 desk:w-[27rem]">
           <div className="px-4 pt-4">
             <h2 className="mb-1 text-lg font-bold">งานที่ต้องรีบส่ง</h2>
             <Tabs
@@ -136,7 +136,7 @@ export default function NotificationCenter({
             )}
           </div>
 
-          <div className="overflow-y-auto p-4">
+          <div className="overflow-y-auto overscroll-contain p-4">
             {loading ? (
               <p className="py-6 text-mist">กำลังโหลดการแจ้งเตือน...</p>
             ) : displayTasks.length === 0 ? (
@@ -157,7 +157,7 @@ export default function NotificationCenter({
                     )}
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm text-mist tabular-nums">กำหนดส่ง {task.work_date_end && formatThaiDate(task.work_date_end)}</span>
-                      <div className="flex gap-2">
+                      <div className="grid w-full grid-cols-[1fr_auto] gap-2 desk:flex desk:w-auto">
                         <Button variant="secondary" className="text-sm" onClick={() => saveStatus(task.work_id, true)}>
                           บันทึกว่าส่งแล้ว
                         </Button>

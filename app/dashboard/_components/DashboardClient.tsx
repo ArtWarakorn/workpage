@@ -84,10 +84,10 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
         <NotificationCenter subjects={subjects} />
       </AppHeader>
 
-      <main className="px-4 pt-6 pb-28 desk:px-6 desk:pb-12">
+      <main className="pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-28 pl-[max(1rem,env(safe-area-inset-left))] desk:px-6 desk:pb-12">
         <div className="mb-6 flex items-center justify-between gap-4">
           <h1 className="text-2xl font-bold desk:text-3xl">ตารางเรียนของฉัน</h1>
-          <Button className="hidden desk:inline-flex" onClick={() => setModal({ type: 'add' })}>
+          <Button className="max-desk:hidden" onClick={() => setModal({ type: 'add' })}>
             <Icon name="plus" /> เพิ่มวิชา
           </Button>
         </div>
@@ -114,7 +114,7 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
       </main>
 
       {enrollments.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden short:pt-1.5 short:pb-1.5">
           <Button className="w-full" onClick={() => setModal({ type: 'add' })}>
             <Icon name="plus" /> เพิ่มวิชา
           </Button>
