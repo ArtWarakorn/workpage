@@ -158,7 +158,7 @@ export default function DetailClient({
         <NotificationCenter onWorkUpdated={loadWorks} refreshKey={refreshKey} />
       </AppHeader>
 
-      <main className="mx-auto max-w-4xl px-4 pt-4 pb-28 desk:px-6 desk:pb-12">
+      <main className="mx-auto max-w-4xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-28 pl-[max(1rem,env(safe-area-inset-left))] desk:px-6 desk:pb-12">
         <Link
           href="/dashboard"
           className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md pr-2 text-sky transition-colors hover:text-white"
@@ -173,7 +173,7 @@ export default function DetailClient({
               {subjectId} {subject?.subject_detail}
             </p>
           </div>
-          <Button className="hidden shrink-0 desk:inline-flex" onClick={() => setModal('add')}>
+          <Button className="shrink-0 max-desk:hidden" onClick={() => setModal('add')}>
             <Icon name="plus" /> เพิ่มงาน
           </Button>
         </div>
@@ -216,7 +216,7 @@ export default function DetailClient({
       </main>
 
       <div
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden short:pt-1.5 short:pb-1.5"
         style={{ viewTransitionName: 'bottom-bar' }}
       >
         <Button className="w-full" onClick={() => setModal('add')}>

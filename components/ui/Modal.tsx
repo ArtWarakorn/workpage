@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useId, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
+import Icon from './Icon';
 
 const EXIT_MS = 220;
 
@@ -50,12 +51,22 @@ export default function Modal({ title, onClose, ref, children }: ModalProps) {
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-2xl border border-line bg-base text-white backdrop:bg-ink/80"
+      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-full overflow-auto overscroll-contain rounded-t-2xl border-t border-line bg-base text-white backdrop:bg-ink/80 sm:my-auto sm:w-[calc(100%-2rem)] sm:max-w-lg sm:rounded-2xl sm:border"
     >
-      <div className="p-5 sm:p-7">
-        <h2 id={titleId} className="mb-5 text-xl font-bold">
-          {title}
-        </h2>
+      <div className="px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7">
+        <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
+          <h2 id={titleId} className="text-xl font-bold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            className="-mr-3 grid size-11 shrink-0 place-items-center rounded-lg text-mist hover:bg-raised hover:text-white sm:hidden"
+            onClick={close}
+            aria-label="ปิด"
+          >
+            <Icon name="x" />
+          </button>
+        </div>
         {children}
       </div>
     </dialog>

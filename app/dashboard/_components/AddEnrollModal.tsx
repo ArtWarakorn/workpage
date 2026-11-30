@@ -71,11 +71,11 @@ export default function AddEnrollModal({ subjects, enrollments, onClose, onSaved
           </SelectField>
           {selected?.subject_detail && <p className="mt-1.5 text-sm text-mist">{selected.subject_detail}</p>}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <ScheduleFields value={schedule} onChange={setSchedule} />
         </div>
         <FormError>{error}</FormError>
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button variant="quiet" onClick={() => modal.current?.close()} disabled={isSaving}>
             ยกเลิก
           </Button>

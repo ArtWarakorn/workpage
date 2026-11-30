@@ -61,11 +61,11 @@ export default function EditEnrollModal({ enrollment, enrollments, onClose, onSa
         <p className="text-mist">
           <span className="font-semibold text-sky">{enrollment.subject_id}</span> {enrollment.subject?.subject_name}
         </p>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <ScheduleFields value={schedule} onChange={setSchedule} />
         </div>
         <FormError>{error}</FormError>
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button variant="quiet" onClick={() => modal.current?.close()} disabled={isSaving}>
             ยกเลิก
           </Button>

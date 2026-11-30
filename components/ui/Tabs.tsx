@@ -13,20 +13,20 @@ interface TabsProps<T extends string> {
 
 export default function Tabs<T extends string>({ name, label, items, value, onChange }: TabsProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-x-5 border-b border-line">
+    <div role="group" aria-label={label} className="flex gap-x-5 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-line [scrollbar-width:none]">
       {items.map((item) => (
         <button
           key={item.value}
           type="button"
           aria-pressed={value === item.value}
           onClick={() => animateUpdate(() => onChange(item.value))}
-          className="relative min-h-11 text-mist tabular-nums transition-colors hover:text-white aria-pressed:font-semibold aria-pressed:text-white"
+          className="relative min-h-11 shrink-0 whitespace-nowrap text-mist tabular-nums transition-colors hover:text-white aria-pressed:font-semibold aria-pressed:text-white"
         >
           {item.label} {item.count}
           {value === item.value && (
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 -bottom-px h-0.5 bg-blue"
+              className="absolute inset-x-0 bottom-0 h-0.5 bg-blue"
               style={{ viewTransitionName: `${name}-indicator` }}
             />
           )}

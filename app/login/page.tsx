@@ -43,6 +43,9 @@ export default function LoginPage() {
           value={form.username}
           onChange={handleChange}
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           autoFocus
           required
         />

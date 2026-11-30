@@ -11,13 +11,19 @@ const anuphan = Anuphan({
 
 export const metadata: Metadata = {
   title: 'ระบบจัดการงาน',
-  description: 'Task Management System',
+  description: 'ตารางเรียนและงานส่งในที่เดียว',
+  appleWebApp: { capable: true, title: 'Work Page', statusBarStyle: 'black' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2d2d2d',
+  // ให้ env(safe-area-inset-*) มีค่าบนจอที่มีรอยบาก
+  viewportFit: 'cover',
+  // คีย์บอร์ดดันหน้าขึ้น ไม่บังปุ่มบันทึก
+  interactiveWidget: 'resizes-content',
+  themeColor: '#232323',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* มือถือแนวนอน */
+@custom-variant short (@media (max-height: 30rem));
+
 @theme {
   /* #2d2d2d · #00a1ff · #7fd0ff · ขาว (เขียว/แดง = สถานะงานและการลบเท่านั้น) */
   --color-*: initial;
@@ -65,6 +68,33 @@
     @apply min-h-dvh bg-base font-sans text-base text-white antialiased;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ล็อกหน้าหลังเมื่อเปิดหน้าต่าง */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* iOS ให้ช่องวันและเวลากว้างเกินกรอบ */
+  input[type='date'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
   button:not(:disabled),
   select {
     cursor: pointer;
@@ -86,7 +116,16 @@
       display 220ms allow-discrete;
   }
   dialog {
-    translate: 0 16px;
+    translate: 0 var(--dialog-shift);
+  }
+  :root {
+    /* จอแคบ: เลื่อนขึ้นจากขอบล่าง */
+    --dialog-shift: 100%;
+  }
+  @media (min-width: 40rem) {
+    :root {
+      --dialog-shift: 16px;
+    }
   }
   dialog[open],
   dialog[open]::backdrop {
@@ -99,7 +138,7 @@
       opacity: 0;
     }
     dialog[open] {
-      translate: 0 16px;
+      translate: 0 var(--dialog-shift);
     }
   }
 

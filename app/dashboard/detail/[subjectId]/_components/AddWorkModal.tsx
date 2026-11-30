@@ -81,7 +81,7 @@ export default function AddWorkModal({ subjectId, onClose, onSaved }: AddWorkMod
           <option value="true">ส่งแล้ว</option>
         </SelectField>
         <FormError>{error}</FormError>
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button variant="quiet" onClick={() => modal.current?.close()} disabled={isSaving}>
             ยกเลิก
           </Button>
