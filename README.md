@@ -29,7 +29,7 @@ Workpage starts with your **class schedule**, not a blank task list. Every task 
 | Frontend | Next.js, React, Tailwind CSS v4 |
 | Backend | Next.js (API routes) |
 | Database | Supabase (PostgreSQL) |
-| Auth | Supabase Auth |
+| Auth | Server-side sessions, bcrypt (see SECURITY.md) |
 | Hosting | Vercel |
 
 Fully deployed on a free-tier stack — no paid infrastructure required to run or extend.
@@ -39,8 +39,8 @@ Fully deployed on a free-tier stack — no paid infrastructure required to run o
 ```text
 app/                         Next.js routes, layouts, and global theme
 app/api/                     API route handlers
-app/dashboard/[userId]/      Dashboard route and its private UI components
-app/dashboard/[userId]/detail/[subjectId]/
+app/dashboard/               Dashboard route and its private UI components
+app/dashboard/detail/[subjectId]/
                              Subject detail route and its private UI components
 components/ui/               Shared UI primitives (button, field, modal, ...)
 components/notifications/    Shared notification UI
@@ -68,6 +68,8 @@ npm install
 # Set up environment variables
 cp .env.example .env.local
 # Add your Supabase URL, service role key, and ENCRYPT_SECRET to .env.local
+
+# Run database.db, then supabase/migrations/*.sql, in the Supabase SQL Editor
 
 # Create the profile image bucket (first time only)
 npm run create-bucket

@@ -1,0 +1,65 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import Icon from './Icon';
+
+const VISIBLE_MS = 6000;
+
+interface Toast {
+  id: number;
+  message: string;
+  undo?: () => void;
+}
+
+type ShowToast = (message: string, undo?: () => void) => void;
+
+const ToastContext = createContext<ShowToast>(() => {});
+
+export const useToast = () => useContext(ToastContext);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  const show = useCallback<ShowToast>((message, undo) => {
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, undo }));
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  return (
+    <ToastContext value={show}>
+      {children}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center desk:bottom-8"
+        style={{ viewTransitionName: 'toast' }}
+      >
+        {toast && (
+          <div
+            key={toast.id}
+            className="pointer-events-auto flex min-h-12 animate-toast items-center gap-3 rounded-lg bg-white py-1 pr-2 pl-4 font-medium text-ink"
+          >
+            <Icon name="check" />
+            <span className="pr-2">{toast.message}</span>
+            {toast.undo && (
+              <button
+                type="button"
+                className="min-h-10 rounded-md px-3 font-bold text-ink underline underline-offset-4 outline-ink hover:bg-sky"
+                onClick={() => {
+                  toast.undo?.();
+                  setToast(null);
+                }}
+              >
+                เลิกทำ
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </ToastContext>
+  );
+}

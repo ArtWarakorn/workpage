@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import AuthShell from '@/components/AuthShell';
 import Button, { buttonClass } from '@/components/ui/Button';
-import { FormError, TextField } from '@/components/ui/Field';
+import { FormError, PasswordField, TextField } from '@/components/ui/Field';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 
@@ -25,8 +25,8 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
     try {
-      const { encryptedId } = await api<{ encryptedId: string }>('/api/login', { method: 'POST', body: form });
-      router.push(`/dashboard/${encryptedId}`);
+      await api('/api/login', { method: 'POST', body: form });
+      router.replace('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err));
       setIsLoading(false);
@@ -43,11 +43,11 @@ export default function LoginPage() {
           value={form.username}
           onChange={handleChange}
           autoComplete="username"
+          autoFocus
           required
         />
-        <TextField
+        <PasswordField
           label="รหัสผ่าน"
-          type="password"
           name="password"
           value={form.password}
           onChange={handleChange}

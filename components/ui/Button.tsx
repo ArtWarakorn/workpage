@@ -2,13 +2,14 @@ import type { ButtonHTMLAttributes } from 'react';
 import Spinner from './Spinner';
 
 const BASE =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
 
 const VARIANTS = {
-  primary: 'bg-sky text-black hover:bg-sky-soft',
-  secondary: 'border border-edge text-white hover:border-white',
-  quiet: 'text-mist hover:text-white',
-  danger: 'text-danger hover:bg-danger hover:text-black',
+  primary: 'bg-blue text-ink hover:bg-sky',
+  secondary: 'border border-edge text-white hover:border-sky hover:text-sky',
+  quiet: 'text-mist hover:bg-raised hover:text-white',
+  danger: 'text-unsent hover:bg-unsent hover:text-ink',
+  dangerSolid: 'bg-unsent text-ink hover:bg-white',
 };
 
 export type ButtonVariant = keyof typeof VARIANTS;

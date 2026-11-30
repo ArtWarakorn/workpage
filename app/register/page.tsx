@@ -6,18 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import AuthShell from '@/components/AuthShell';
 import Button, { buttonClass } from '@/components/ui/Button';
-import { FileField, FormError, TextField } from '@/components/ui/Field';
+import { FileField, FormError, PasswordField, TextField } from '@/components/ui/Field';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
-
-async function uploadProfile(file: File): Promise<string> {
-  const formData = new FormData();
-  formData.append('file', file);
-  const res = await fetch('/api/upload', { method: 'POST', body: formData });
-  const data: { url?: string; error?: string } = await res.json().catch(() => ({}));
-  if (!res.ok || !data.url) throw new Error(data.error ?? 'อัปโหลดรูปไม่สำเร็จ');
-  return data.url;
-}
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -60,16 +51,12 @@ export default function RegisterPage() {
     setError('');
     setIsSaving(true);
     try {
-      const profileUrl = file ? await uploadProfile(file) : '';
-      await api('/api/users', {
-        method: 'POST',
-        body: {
-          users_id: form.users_id,
-          users_name: form.users_name,
-          password: form.password,
-          users_profile_url: profileUrl,
-        },
-      });
+      const body = new FormData();
+      body.set('users_id', form.users_id);
+      body.set('users_name', form.users_name);
+      body.set('password', form.password);
+      if (file) body.set('file', file);
+      await api('/api/users', { method: 'POST', body });
       router.push('/login');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -86,8 +73,8 @@ export default function RegisterPage() {
           value={form.users_id}
           onChange={handleChange}
           inputMode="numeric"
-          pattern="[0-9]+"
-          title="ตัวเลขเท่านั้น"
+          pattern="[0-9]{1,9}"
+          title="ตัวเลขไม่เกิน 9 หลัก"
           autoComplete="off"
           placeholder="เช่น 6501234"
           required
@@ -99,24 +86,26 @@ export default function RegisterPage() {
           onChange={handleChange}
           autoComplete="username"
           placeholder="ใช้ตอนเข้าสู่ระบบ"
+          minLength={3}
+          maxLength={50}
           required
         />
-        <TextField
-          label="รหัสผ่าน"
-          type="password"
+        <PasswordField
+          label="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)"
           name="password"
           value={form.password}
           onChange={handleChange}
           autoComplete="new-password"
+          minLength={8}
           required
         />
-        <TextField
+        <PasswordField
           label="ยืนยันรหัสผ่าน"
-          type="password"
           name="confirmPassword"
           value={form.confirmPassword}
           onChange={handleChange}
           autoComplete="new-password"
+          minLength={8}
           required
         />
         <FileField

@@ -1,5 +1,6 @@
 -- ============================================
--- Backup: schema "workpage" (full)
+-- Schema "workpage" (โครงสร้างและรายวิชา ไม่มีข้อมูลผู้ใช้)
+-- รันไฟล์ supabase/migrations/ ต่อจากไฟล์นี้
 -- Project: ArtWarakorn's Project (gokzdfwrblvrnllyorel)
 -- Generated: 2026-08-07
 -- Tables: users, subject, work, enroll
@@ -21,9 +22,6 @@ CREATE TABLE workpage.users (
 
 ALTER SEQUENCE workpage.users_users_id_seq OWNED BY workpage.users.users_id;
 
-INSERT INTO workpage.users (users_id, users_name, password, users_profile_url) VALUES
-(1, 'admin', '$2b$10$WCQI1fp3RrRYXyvSdPJK6ubCOfIFj2ewmEKZtv3koEqphYFtcQbcm', 'https://gokzdfwrblvrnllyorel.supabase.co/storage/v1/object/public/profiles/1784179029295-admin.jpg'),
-(6705263, 'warakorn', '$2b$10$kLYHc.3O/vtqxadzbKFvr.K5U5e0M11L0JbdbC8JwFdWtG6T50bqS', 'https://gokzdfwrblvrnllyorel.supabase.co/storage/v1/object/public/profiles/1784179692782-rover-wuthering-waves.png');
 
 SELECT setval('workpage.users_users_id_seq', (SELECT MAX(users_id) FROM workpage.users));
 
@@ -70,13 +68,6 @@ CREATE TABLE workpage.work (
 
 ALTER SEQUENCE workpage.work_work_id_seq OWNED BY workpage.work.work_id;
 
-INSERT INTO workpage.work (work_id, work_title, work_date_start, work_date_end, work_detail, work_status, subject_id, users_id) VALUES
-(10, 'font-end', '2026-07-16', '2026-07-17', NULL, true, 'CSC454', 1),
-(11, 'api', '2026-07-17', '2026-07-18', $$สร้าง api โดยใช้ภาษา python
-และสร้างเว็บด้วยpython$$, true, 'CSC454', 1),
-(12, 'api', '2026-08-04', '2026-08-06', 'dwadadwadw', true, 'CSC475', 1),
-(13, 'test', '2026-08-04', '2026-08-04', 'dawdadad', true, 'CSC475', 1),
-(14, 'Test', '2026-08-07', '2026-08-08', 'Gusiejdjdjncncjcjcjcjckckckckxkckckxkdjdjdkdkclckdkdndnndndndjxjdjdmdncnjxkdkdkdjdhfjdjjxhdhhrbfjfjdjjejebebbrndudhehrhrhjejrhehehjejeidjdjdnebenrjrkdjdjddndjnffnnfnfnfnbfndnfjdjdkkdjdjrnrbdbdjjdnfbfnnskdjcjdjjdbrbfbbfbdjejdufhdjdhbrbdndnnfhdhd', false, 'CSC480', 1);
 
 SELECT setval('workpage.work_work_id_seq', (SELECT MAX(work_id) FROM workpage.work));
 
@@ -91,14 +82,3 @@ CREATE TABLE workpage.enroll (
     end_time time,
     PRIMARY KEY (users_id, subject_id)
 );
-
-INSERT INTO workpage.enroll (users_id, subject_id, enroll_day, start_time, end_time) VALUES
-(1, 'CSC480', 'Mon', '09:00:00', '10:30:00'),
-(1, 'CSC490', 'Wed', '10:30:00', '12:30:00'),
-(1, 'CSC492', 'Tue', '12:00:00', '15:30:00'),
-(6705263, 'CSC447', 'Mon', '13:00:00', '16:00:00'),
-(6705263, 'CSC475', 'Wed', '12:00:00', '15:00:00'),
-(6705263, 'CSC485', 'Thu', '13:00:00', '16:00:00'),
-(6705263, 'CSC487', 'Fri', '13:00:00', '16:00:00'),
-(6705263, 'RSU134', 'Tue', '12:00:00', '15:00:00'),
-(6705263, 'SBC101', 'Tue', '09:00:00', '11:00:00');

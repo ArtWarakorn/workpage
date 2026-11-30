@@ -1,31 +1,21 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { getErrorMessage } from '@/lib/errors';
-import { requireUser } from '@/lib/session';
+import { NextResponse } from 'next/server';
+import { audit } from '@/lib/audit';
+import { parse, userRoute } from '@/lib/http';
 import { supabase } from '@/lib/supabase';
+import { subjectIdSchema } from '@/lib/validation';
 
-// DELETE /api/work/done?subjectId=CSCXXX&userId=123 — delete ALL done works for a subject
-export async function DELETE(request: NextRequest) {
-  const subjectId = request.nextUrl.searchParams.get('subjectId');
-  const userIdParam = request.nextUrl.searchParams.get('userId');
+// DELETE /api/work/done?subjectId=CSCXXX — ลบงานที่เสร็จแล้วทั้งหมดของวิชานี้
+export const DELETE = userRoute(async ({ request, userId, ...context }) => {
+  const subjectId = parse(subjectIdSchema, request.nextUrl.searchParams.get('subjectId'));
 
-  if (!subjectId || !userIdParam) {
-    return NextResponse.json({ error: 'subjectId and userId required' }, { status: 400 });
-  }
+  const { error } = await supabase
+    .from('work')
+    .delete()
+    .eq('subject_id', subjectId)
+    .eq('users_id', userId)
+    .eq('work_status', true);
 
-  try {
-    const { userId, denied } = await requireUser(userIdParam);
-    if (denied) return denied;
-
-    const { error } = await supabase
-      .from('work')
-      .delete()
-      .eq('subject_id', subjectId)
-      .eq('users_id', userId)
-      .eq('work_status', true);
-
-    if (error) throw error;
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
+  if (error) throw error;
+  audit('done_works_deleted', context, userId, { subjectId });
+  return NextResponse.json({ success: true });
+});

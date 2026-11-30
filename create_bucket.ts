@@ -15,7 +15,8 @@ async function main() {
     console.log("Creating bucket 'profiles'...");
     const { data, error } = await supabase.storage.createBucket('profiles', {
         public: true,
-        allowedMimeTypes: ['image/*'],
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        fileSizeLimit: 4 * 1024 * 1024,
     });
 
     if (error) {

@@ -1,56 +1,77 @@
-import bcrypt from 'bcryptjs';
-import { NextResponse, type NextRequest } from 'next/server';
-import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import { randomUUID } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { audit } from '@/lib/audit';
+import { pseudonymize } from '@/lib/crypto';
+import { getErrorCode } from '@/lib/errors';
+import { HttpError, openRoute, parse, tooManyRequests } from '@/lib/http';
+import { MAX_IMAGE_BYTES, detectImage } from '@/lib/image';
+import { hashPassword } from '@/lib/password';
+import { LIMITS, allow } from '@/lib/rateLimit';
 import { supabase } from '@/lib/supabase';
+import { registerSchema } from '@/lib/validation';
 
-const MAX_INT4 = 2147483647;
+const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 
-interface RegisterBody {
-  users_id?: unknown;
-  users_name?: unknown;
-  password?: unknown;
-  users_profile_url?: unknown;
-}
+// สมัครสมาชิก (multipart: ข้อมูลบัญชี + รูปโปรไฟล์ที่ไม่บังคับ)
+export const POST = openRoute(async ({ request, ...context }) => {
+  if (!(await allow(LIMITS.register, pseudonymize(context.ip)))) throw tooManyRequests(LIMITS.register);
 
-export async function POST(request: NextRequest) {
-  try {
-    const body: RegisterBody = await request.json();
-    const id = String(body.users_id ?? '').trim();
-    const name = typeof body.users_name === 'string' ? body.users_name.trim() : '';
-    const password = typeof body.password === 'string' ? body.password : '';
-    const profileUrl = typeof body.users_profile_url === 'string' ? body.users_profile_url : '';
+  const length = Number(request.headers.get('content-length'));
+  if (!length || length > MAX_BODY_BYTES) throw new HttpError(413, 'รูปต้องมีขนาดไม่เกิน 4 MB');
 
-    if (!/^\d+$/.test(id) || Number(id) < 1 || Number(id) > MAX_INT4) {
-      return NextResponse.json({ error: 'รหัสนักศึกษาต้องเป็นตัวเลข' }, { status: 400 });
-    }
-    if (!name || !password) {
-      return NextResponse.json({ error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' }, { status: 400 });
-    }
+  const form = await request.formData().catch(() => {
+    throw new HttpError(400, 'รูปแบบข้อมูลไม่ถูกต้อง');
+  });
+  const body = parse(registerSchema, {
+    users_id: form.get('users_id'),
+    users_name: form.get('users_name'),
+    password: form.get('password'),
+  });
 
-    // login ค้นด้วย users_name จึงห้ามซ้ำ (ตารางไม่มี unique constraint)
-    const { data: sameName, error: lookupError } = await supabase
-      .from('users')
-      .select('users_id')
-      .eq('users_name', name)
-      .limit(1);
-    if (lookupError) throw lookupError;
-    if (sameName.length > 0) {
-      return NextResponse.json({ error: 'ชื่อผู้ใช้นี้ถูกใช้แล้ว' }, { status: 409 });
-    }
-
-    const { error } = await supabase.from('users').insert({
-      users_id: Number(id),
-      users_name: name,
-      password: await bcrypt.hash(password, 10),
-      users_profile_url: profileUrl || null,
-    });
-    if (error) throw error;
-
-    return NextResponse.json({ success: true }, { status: 201 });
-  } catch (err) {
-    if (getErrorCode(err) === '23505') {
-      return NextResponse.json({ error: 'รหัสนักศึกษานี้สมัครแล้ว' }, { status: 409 });
-    }
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+  const file = form.get('file');
+  let image: { bytes: Uint8Array; mime: string; extension: string } | null = null;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_IMAGE_BYTES) throw new HttpError(413, 'รูปต้องมีขนาดไม่เกิน 4 MB');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const type = detectImage(bytes);
+    if (!type) throw new HttpError(400, 'รองรับเฉพาะรูป JPG, PNG, WebP และ GIF');
+    image = { bytes, ...type };
   }
-}
+
+  const userId = Number(body.users_id);
+  const { data: sameName, error: lookupError } = await supabase
+    .from('users')
+    .select('users_id')
+    .eq('users_name', body.users_name)
+    .limit(1);
+  if (lookupError) throw lookupError;
+
+  const duplicate = new HttpError(409, 'รหัสนักศึกษาหรือชื่อผู้ใช้นี้ถูกใช้แล้ว');
+  if (sameName.length > 0) throw duplicate;
+
+  const { error } = await supabase.from('users').insert({
+    users_id: userId,
+    users_name: body.users_name,
+    password: await hashPassword(body.password),
+  });
+  if (error) throw getErrorCode(error) === '23505' ? duplicate : error;
+  audit('register', context, userId);
+
+  // อัปโหลดหลังสร้างบัญชีสำเร็จเท่านั้น คนที่ไม่มีบัญชีจึงฝากไฟล์ไม่ได้
+  if (image) {
+    const bucket = supabase.storage.from('profiles');
+    const fileName = `${randomUUID()}.${image.extension}`;
+    const upload = await bucket.upload(fileName, image.bytes, { contentType: image.mime, upsert: false });
+    if (upload.error) {
+      console.error(JSON.stringify({ requestId: context.requestId, uploadFailed: upload.error.message }));
+      return NextResponse.json({ success: true, imageSaved: false }, { status: 201 });
+    }
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ users_profile_url: bucket.getPublicUrl(fileName).data.publicUrl })
+      .eq('users_id', userId);
+    if (updateError) throw updateError;
+  }
+
+  return NextResponse.json({ success: true }, { status: 201 });
+});

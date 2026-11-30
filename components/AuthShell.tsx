@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import BrandMark from './ui/BrandMark';
+import Icon from './ui/Icon';
 
 interface AuthShellProps {
   title: string;
@@ -7,20 +8,12 @@ interface AuthShellProps {
   children: ReactNode;
 }
 
-// ตารางเรียนย่อส่วน: [แถววัน, ช่องเริ่ม, จำนวนช่อง]
-const BLOCKS = [
-  [1, 2, 3],
-  [2, 5, 4],
-  [3, 1, 2],
-  [3, 6, 3],
-  [4, 4, 3],
-  [5, 2, 4],
-] as const;
+const contactClass = 'inline-flex min-h-11 items-center gap-2 text-sky transition-colors hover:text-white';
 
 export default function AuthShell({ title, subtitle, children }: AuthShellProps) {
   return (
-    <div className="grid min-h-dvh desk:grid-cols-[minmax(26rem,2fr)_3fr]">
-      <main className="flex flex-col justify-center px-5 py-10 sm:px-12">
+    <div className="flex min-h-dvh animate-page flex-col">
+      <main className="flex flex-1 flex-col justify-center px-5 py-10">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-10 flex items-center gap-3">
             <BrandMark />
@@ -32,22 +25,23 @@ export default function AuthShell({ title, subtitle, children }: AuthShellProps)
         </div>
       </main>
 
-      <div aria-hidden="true" className="hidden border-l border-line bg-panel p-12 desk:grid">
-        <div className="relative grid grid-cols-8 grid-rows-5 gap-y-5">
-          <div className="absolute inset-0 grid grid-cols-8">
-            {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className="border-l border-line" />
-            ))}
+      <footer className="border-t border-line bg-sunken px-5 py-3 text-sm">
+        <div className="mx-auto flex max-w-4xl flex-col items-center gap-x-8 sm:flex-row sm:justify-between">
+          <p>
+            <span className="text-mist">ผู้สร้าง</span> <span className="font-semibold">Warakorn Junsongnean</span>
+          </p>
+          <div className="flex flex-col items-center gap-x-6 sm:flex-row">
+            <a className={contactClass} href="mailto:junsongneanart@gmail.com">
+              <Icon name="mail" className="size-4" />
+              <span className="sr-only">Gmail</span> junsongneanart@gmail.com
+            </a>
+            <a className={contactClass} href="https://x.com/DevYuki5263" target="_blank" rel="noopener noreferrer">
+              <Icon name="x" className="size-4" />
+              <span className="sr-only">X</span> @DevYuki5263
+            </a>
           </div>
-          {BLOCKS.map(([row, start, span]) => (
-            <span
-              key={`${row}-${start}`}
-              className={`relative rounded-lg ${row === 3 ? 'bg-white' : 'bg-sky'}`}
-              style={{ gridRow: row, gridColumn: `${start} / span ${span}` }}
-            />
-          ))}
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

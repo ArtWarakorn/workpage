@@ -1,0 +1,31 @@
+# Security
+
+มาตรการอ้างอิง OWASP Top 10:2025 เอกสารนี้บอกสิ่งที่ทำไว้ในโค้ด ไม่ใช่ใบรับรอง
+
+| หัวข้อ | มาตรการ | อยู่ที่ |
+|---|---|---|
+| A01 Broken Access Control | userId มาจาก session เสมอ, ทุก query ผูกเจ้าของ, ตรวจ Origin กัน CSRF, RLS และปิดสิทธิ์ anon/authenticated | `lib/http.ts`, `lib/session.ts`, migration |
+| A02 Security Misconfiguration | CSP แบบ nonce, HSTS, nosniff, กัน iframe, ปิด X-Powered-By, จำกัดชนิดไฟล์ใน bucket | `proxy.ts`, `next.config.ts` |
+| A03 Software Supply Chain Failures | lockfile + `npm ci`, `npm audit`, ตรวจลายเซ็น package, Actions ตรึง SHA, Dependabot | `.github/` |
+| A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL | `lib/crypto.ts`, `lib/password.ts` |
+| A05 Injection | ตรวจ input ทุกตัวด้วย Zod แบบ strict, query ผ่าน PostgREST client, React escape, CSP | `lib/validation.ts` |
+| A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server, อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
+| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี, รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
+| A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git | `lib/image.ts`, migration |
+| A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook | `lib/audit.ts` |
+| A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ | `lib/http.ts`, `app/error.tsx` |
+
+## ตั้งค่า
+
+1. รัน `supabase/migrations/20261130000000_security.sql` ใน Supabase SQL Editor **ก่อน** deploy
+2. ตั้ง `ENCRYPT_SECRET` (อย่างน้อย 32 ตัวอักษร) `SUPABASE_URL` และ `SUPABASE_SERVICE_ROLE_KEY` บน Vercel
+3. `ALERT_WEBHOOK_URL` (Slack หรือ Discord) ถ้าไม่ตั้ง จะมี log แต่ไม่มีการแจ้งเตือน
+
+## ข้อจำกัดที่ยังมี
+
+- ไม่มี MFA และไม่มีระบบลืมรหัสผ่าน เพราะบัญชีไม่ได้ผูกอีเมล
+- ไม่มีการยืนยันว่าผู้สมัครเป็นเจ้าของรหัสนักศึกษา
+- แอปใช้ service role key ฝั่ง server การแยกข้อมูลผู้ใช้จึงพึ่งโค้ดใน `app/api` ส่วน RLS กันการเข้าจาก key อื่น
+- รูปโปรไฟล์เป็น public URL (ชื่อไฟล์สุ่ม)
+- การจำกัดต่อบัญชีทำให้ผู้ไม่หวังดีล็อกการ login ของบัญชีหนึ่งได้ชั่วคราว (15 นาที)
+- git history เก่ายังมี password hash จึงต้องเปลี่ยนรหัสผ่านของบัญชีเดิม

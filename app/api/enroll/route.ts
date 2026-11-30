@@ -1,110 +1,71 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { getErrorCode, getErrorMessage } from '@/lib/errors';
-import { requireUser } from '@/lib/session';
+import { NextResponse } from 'next/server';
+import { audit } from '@/lib/audit';
+import { getErrorCode } from '@/lib/errors';
+import { HttpError, readJson, userRoute } from '@/lib/http';
 import { supabase } from '@/lib/supabase';
-import { isValidTime, toMinutes } from '@/lib/time';
-import { isDay } from '@/types/models';
+import { validateSchedule } from '@/lib/time';
+import { scheduleSchema } from '@/lib/validation';
+import type { z } from 'zod';
 
-interface EnrollBody {
-  userId?: number | string;
-  subject_id?: string;
-  enroll_day?: string;
-  start_time?: string;
-  end_time?: string;
+/** ตรวจเวลาทับฝั่ง server ด้วย เพราะการตรวจใน browser ข้ามได้ */
+async function assertNoClash(userId: number, schedule: z.infer<typeof scheduleSchema>, excludeSubjectId?: string) {
+  const { data, error } = await supabase.from('enroll').select('*').eq('users_id', userId);
+  if (error) throw error;
+  const problem = validateSchedule(
+    data,
+    { day: schedule.enroll_day, startTime: schedule.start_time, endTime: schedule.end_time },
+    excludeSubjectId,
+  );
+  if (problem) throw new HttpError(409, problem);
 }
 
-function parseSchedule(body: EnrollBody) {
-  const { subject_id, enroll_day, start_time, end_time } = body;
-  if (!subject_id || !isDay(enroll_day) || !isValidTime(start_time) || !isValidTime(end_time)) return null;
-  if (toMinutes(end_time) <= toMinutes(start_time)) return null;
-  return { subject_id, enroll_day, start_time, end_time };
-}
+export const GET = userRoute(async ({ userId }) => {
+  const { data, error } = await supabase
+    .from('enroll')
+    .select('*, subject(subject_name, subject_detail)')
+    .eq('users_id', userId);
+  if (error) throw error;
+  return NextResponse.json(data);
+});
 
-export async function GET(request: NextRequest) {
-  const userIdParam = request.nextUrl.searchParams.get('userId');
-  if (!userIdParam) return NextResponse.json({ error: 'userId required' }, { status: 400 });
+export const POST = userRoute(async ({ request, userId }) => {
+  const schedule = await readJson(request, scheduleSchema);
+  await assertNoClash(userId, schedule);
 
-  try {
-    const { userId, denied } = await requireUser(userIdParam);
-    if (denied) return denied;
+  const { data, error } = await supabase
+    .from('enroll')
+    .insert({ users_id: userId, ...schedule })
+    .select()
+    .single();
 
-    const { data, error } = await supabase
-      .from('enroll')
-      .select('*, subject(subject_name, subject_detail)')
-      .eq('users_id', userId);
+  // primary key คือ (users_id, subject_id)
+  if (getErrorCode(error) === '23505') throw new HttpError(409, 'มีวิชานี้ในตารางแล้ว');
+  if (getErrorCode(error) === '23503') throw new HttpError(400, 'ไม่พบวิชานี้');
+  if (error) throw error;
+  return NextResponse.json(data);
+});
 
-    if (error) throw error;
-    return NextResponse.json(data);
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
+export const PATCH = userRoute(async ({ request, userId }) => {
+  const schedule = await readJson(request, scheduleSchema);
+  await assertNoClash(userId, schedule, schedule.subject_id);
 
-export async function POST(request: NextRequest) {
-  try {
-    const body: EnrollBody = await request.json();
-    const { userId, denied } = await requireUser(body.userId ?? '');
-    if (denied) return denied;
+  const { subject_id, ...changes } = schedule;
+  const { data, error } = await supabase
+    .from('enroll')
+    .update(changes)
+    .eq('users_id', userId)
+    .eq('subject_id', subject_id)
+    .select()
+    .maybeSingle();
 
-    const schedule = parseSchedule(body);
-    if (!schedule) return NextResponse.json({ error: 'ข้อมูลวิชาหรือเวลาไม่ถูกต้อง' }, { status: 400 });
+  if (error) throw error;
+  if (!data) throw new HttpError(404, 'ไม่พบวิชานี้ในตาราง');
+  return NextResponse.json(data);
+});
 
-    const { data, error } = await supabase
-      .from('enroll')
-      .insert({ users_id: userId, ...schedule })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return NextResponse.json(data);
-  } catch (err) {
-    // primary key คือ (users_id, subject_id)
-    if (getErrorCode(err) === '23505') {
-      return NextResponse.json({ error: 'มีวิชานี้ในตารางแล้ว' }, { status: 409 });
-    }
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
-
-export async function PATCH(request: NextRequest) {
-  try {
-    const body: EnrollBody = await request.json();
-    const { userId, denied } = await requireUser(body.userId ?? '');
-    if (denied) return denied;
-
-    const schedule = parseSchedule(body);
-    if (!schedule) return NextResponse.json({ error: 'ข้อมูลวิชาหรือเวลาไม่ถูกต้อง' }, { status: 400 });
-
-    const { subject_id, ...changes } = schedule;
-    const { data, error } = await supabase
-      .from('enroll')
-      .update(changes)
-      .eq('users_id', userId)
-      .eq('subject_id', subject_id)
-      .select()
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return NextResponse.json({ error: 'ไม่พบวิชานี้ในตาราง' }, { status: 404 });
-    return NextResponse.json(data);
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
-
-export async function DELETE(request: NextRequest) {
-  const userIdParam = request.nextUrl.searchParams.get('userId');
-  if (!userIdParam) return NextResponse.json({ error: 'userId required' }, { status: 400 });
-
-  try {
-    const { userId, denied } = await requireUser(userIdParam);
-    if (denied) return denied;
-
-    const { error } = await supabase.from('enroll').delete().eq('users_id', userId);
-
-    if (error) throw error;
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
+export const DELETE = userRoute(async ({ userId, ...context }) => {
+  const { error } = await supabase.from('enroll').delete().eq('users_id', userId);
+  if (error) throw error;
+  audit('timetable_cleared', context, userId);
+  return NextResponse.json({ success: true });
+});

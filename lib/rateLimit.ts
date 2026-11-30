@@ -1,0 +1,28 @@
+import 'server-only';
+import { supabase } from './supabase';
+
+export interface RateLimit {
+  name: string;
+  limit: number;
+  windowSeconds: number;
+}
+
+export const LIMITS = {
+  loginIp: { name: 'login-ip', limit: 30, windowSeconds: 900 },
+  loginAccount: { name: 'login-account', limit: 10, windowSeconds: 900 },
+  // ต่อ IP และเผื่อไว้ เพราะนักศึกษาอาจใช้ Wi-Fi มหาวิทยาลัยร่วมกัน
+  register: { name: 'register-ip', limit: 20, windowSeconds: 3600 },
+  password: { name: 'password-user', limit: 5, windowSeconds: 900 },
+  write: { name: 'write-user', limit: 120, windowSeconds: 60 },
+} satisfies Record<string, RateLimit>;
+
+/** true = ยังไม่เกินโควตา ถ้าตรวจไม่ได้จะ throw (fail closed) */
+export async function allow(limit: RateLimit, subject: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('hit_rate_limit', {
+    p_key: `${limit.name}:${subject}`,
+    p_limit: limit.limit,
+    p_window_seconds: limit.windowSeconds,
+  });
+  if (error) throw error;
+  return data === true;
+}

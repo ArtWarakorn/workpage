@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
+import { audit } from '@/lib/audit';
+import { openRoute } from '@/lib/http';
+import { clearSessionCookie, getSession, revokeSession } from '@/lib/session';
 
-export async function POST() {
-    const response = NextResponse.json({ success: true });
-    response.cookies.set('session', '', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 0, // ลบ cookie ทันที
-    });
-    return response;
-}
+export const POST = openRoute(async (context) => {
+  const session = await getSession();
+  if (session) {
+    await revokeSession(session.tokenHash);
+    audit('logout', context, session.user.users_id);
+  }
+  await clearSessionCookie();
+  return NextResponse.json({ success: true });
+});

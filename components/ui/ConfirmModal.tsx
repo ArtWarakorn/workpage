@@ -1,0 +1,48 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { getErrorMessage } from '@/lib/errors';
+import Button from './Button';
+import { FormError } from './Field';
+import Modal, { type ModalHandle } from './Modal';
+
+interface ConfirmModalProps {
+  title: string;
+  message: string;
+  action: string;
+  onConfirm: () => Promise<void>;
+  onClose: () => void;
+}
+
+export default function ConfirmModal({ title, message, action, onConfirm, onClose }: ConfirmModalProps) {
+  const modal = useRef<ModalHandle>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleConfirm = async () => {
+    setError('');
+    setPending(true);
+    try {
+      await onConfirm();
+      modal.current?.close();
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setPending(false);
+    }
+  };
+
+  return (
+    <Modal ref={modal} title={title} onClose={onClose}>
+      <p className="mb-6 text-mist">{message}</p>
+      <FormError className="mb-4">{error}</FormError>
+      <div className="flex justify-end gap-2">
+        <Button variant="quiet" onClick={() => modal.current?.close()} disabled={pending}>
+          ยกเลิก
+        </Button>
+        <Button variant="dangerSolid" onClick={handleConfirm} pending={pending && 'กำลังลบ...'}>
+          {action}
+        </Button>
+      </div>
+    </Modal>
+  );
+}

@@ -1,41 +1,36 @@
-import bcrypt from 'bcryptjs';
-import { NextResponse, type NextRequest } from 'next/server';
-import { encryptId } from '@/lib/encryptId';
-import { getErrorMessage } from '@/lib/errors';
+import { NextResponse } from 'next/server';
+import { audit } from '@/lib/audit';
+import { pseudonymize } from '@/lib/crypto';
+import { HttpError, openRoute, readJson, tooManyRequests } from '@/lib/http';
+import { verifyPassword } from '@/lib/password';
+import { LIMITS, allow } from '@/lib/rateLimit';
+import { createSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { loginSchema } from '@/lib/validation';
 
-export async function POST(request: NextRequest) {
-  try {
-    const body: { username?: unknown; password?: unknown } = await request.json();
-    const { username, password } = body;
+export const POST = openRoute(async ({ request, ...context }) => {
+  const { username, password } = await readJson(request, loginSchema);
+  const account = pseudonymize(username.toLowerCase());
 
-    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
-      return NextResponse.json({ error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' }, { status: 400 });
-    }
+  // ยิงพร้อมกันเพื่อรอฐานข้อมูลรอบเดียว
+  const [ipAllowed, accountAllowed, { data: user, error }] = await Promise.all([
+    allow(LIMITS.loginIp, pseudonymize(context.ip)),
+    allow(LIMITS.loginAccount, account),
+    supabase.from('users').select('users_id, password').eq('users_name', username).maybeSingle(),
+  ]);
 
-    const { data, error } = await supabase
-      .from('users')
-      .select('users_id, password')
-      .eq('users_name', username)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data || !(await bcrypt.compare(password, data.password))) {
-      return NextResponse.json({ error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
-    }
-
-    const encryptedId = encryptId(data.users_id);
-
-    const response = NextResponse.json({ encryptedId });
-    response.cookies.set('session', encryptedId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 วัน
-    });
-    return response;
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+  if (!ipAllowed || !accountAllowed) {
+    audit('login_rate_limited', context, null, { account });
+    throw tooManyRequests(LIMITS.loginIp);
   }
-}
+  if (error) throw error;
+
+  if (!(await verifyPassword(password, user?.password)) || !user) {
+    audit('login_failed', context, user?.users_id ?? null, { account });
+    throw new HttpError(401, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  }
+
+  await createSession(user.users_id);
+  audit('login_success', context, user.users_id);
+  return NextResponse.json({ success: true });
+});

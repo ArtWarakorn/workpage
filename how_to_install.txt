@@ -8,7 +8,7 @@ git clone https://github.com/ArtWarakorn/workpage
 
 go to this web = https://supabase.com/  "log in"
 
-coppy file database.db and past
+coppy file database.db and past in SQL Editor, then run supabase/migrations/20261130000000_security.sql
 go to file .env.example add your supabase_url and service_role_key
 
 

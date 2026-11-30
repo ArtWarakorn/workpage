@@ -1,0 +1,55 @@
+import 'server-only';
+import { after } from 'next/server';
+import type { Database } from '@/types/database';
+import { pseudonymize } from './crypto';
+import { getErrorMessage } from './errors';
+import { supabase } from './supabase';
+
+export type AuditEvent =
+  | 'login_success'
+  | 'login_failed'
+  | 'login_rate_limited'
+  | 'logout'
+  | 'register'
+  | 'password_changed'
+  | 'password_change_failed'
+  | 'timetable_cleared'
+  | 'done_works_deleted'
+  | 'cross_origin_blocked'
+  | 'server_error';
+
+const ALERT_EVENTS: ReadonlySet<AuditEvent> = new Set(['login_rate_limited', 'cross_origin_blocked', 'server_error']);
+
+export interface AuditContext {
+  requestId: string;
+  ip: string;
+}
+
+type Detail = Database['workpage']['Tables']['audit_log']['Row']['detail'];
+
+/** บันทึกหลังตอบ response แล้ว จึงไม่ทำให้ผู้ใช้รอ ห้ามใส่รหัสผ่านหรือ token ใน detail */
+export function audit(event: AuditEvent, context: AuditContext, userId: number | null = null, detail: Detail = null) {
+  after(async () => {
+    const entry = { event, users_id: userId, ip_hash: pseudonymize(context.ip), request_id: context.requestId, detail };
+    // JSON.stringify ทำให้ขึ้นบรรทัดใหม่ปลอมใน log ไม่ได้
+    console.log(JSON.stringify({ audit: true, ...entry }));
+
+    const { error } = await supabase.from('audit_log').insert(entry);
+    if (error) console.error(JSON.stringify({ auditWriteFailed: true, event, message: error.message }));
+
+    const webhook = process.env.ALERT_WEBHOOK_URL;
+    if (!webhook || !ALERT_EVENTS.has(event)) return;
+    try {
+      const text = `[workpage] ${event} request=${context.requestId}`;
+      await fetch(webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, content: text }), // text = Slack, content = Discord
+        signal: AbortSignal.timeout(5000),
+        redirect: 'error',
+      });
+    } catch (err) {
+      console.error(JSON.stringify({ alertFailed: true, event, message: getErrorMessage(err) }));
+    }
+  });
+}

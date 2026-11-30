@@ -1,11 +1,11 @@
 import type { Deadline, Urgency } from '@/lib/deadline';
 
 const STYLES: Record<Urgency, string> = {
-  overdue: 'bg-danger text-black',
-  today: 'bg-white text-black',
-  soon: 'border border-sky text-sky',
-  upcoming: 'text-mist',
-  nodate: 'text-mist',
+  overdue: 'bg-unsent text-ink',
+  today: 'bg-white text-ink',
+  soon: 'bg-sky text-ink',
+  upcoming: 'bg-raised text-mist',
+  nodate: 'bg-raised text-mist',
 };
 
 export default function DeadlineBadge({ deadline }: { deadline: Deadline }) {

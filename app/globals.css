@@ -1,30 +1,57 @@
 @import 'tailwindcss';
 
 @theme {
-  /* ดำ · skyblue · ขาว (แดงใช้เฉพาะเลยกำหนดและการลบ) */
+  /* #2d2d2d · #00a1ff · #7fd0ff · ขาว (เขียว/แดง = สถานะงานและการลบเท่านั้น) */
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
-  --color-black: #000000;
-  --color-panel: #0b1218;
-  --color-line: #22313d;
-  --color-edge: #5b7283;
-  --color-sky: #87ceeb;
-  --color-sky-soft: #b9e3f4;
+  --color-base: #2d2d2d;
+  --color-sunken: #232323;
+  --color-raised: #393939;
+  --color-line: #4d4d4d;
+  --color-edge: #8c8c8c;
+  --color-ink: #141414;
+  --color-blue: #00a1ff;
+  --color-sky: #7fd0ff;
   --color-white: #ffffff;
-  --color-mist: #a3b5c2;
-  --color-danger: #ff6b6b;
+  --color-mist: #c6c6c6;
+  --color-sent: #4ade80;
+  --color-unsent: #ff6b6b;
 
   --font-sans: var(--font-anuphan), sans-serif;
 
   --breakpoint-desk: 61.25rem; /* 980px */
 
-  --animate-pop: pop 160ms ease-out;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-drop: drop 180ms var(--ease-out);
+  --animate-toast: toast 280ms var(--ease-out);
+  --animate-page: page 320ms var(--ease-out);
+  --animate-unroll: unroll 520ms var(--ease-out) backwards;
 
-  @keyframes pop {
+  @keyframes drop {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(-8px) scale(0.97);
+    }
+  }
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes page {
+    from {
+      opacity: 0;
+    }
+  }
+  /* บล็อกวิชาคลี่จากเวลาเริ่มไปเวลาเลิก */
+  @keyframes unroll {
+    from {
+      clip-path: inset(0 100% 0 0 round 10px);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round 10px);
     }
   }
 }
@@ -35,7 +62,7 @@
   }
 
   body {
-    @apply min-h-dvh bg-black font-sans text-base text-white antialiased;
+    @apply min-h-dvh bg-base font-sans text-base text-white antialiased;
   }
 
   button:not(:disabled),
@@ -48,12 +75,46 @@
     outline-offset: 2px;
   }
 
+  /* เปิดและปิดนุ่มทั้งคู่ โดยไม่ต้องคุมด้วย JS */
+  dialog,
+  dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 180ms,
+      translate 220ms var(--ease-out),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  dialog {
+    translate: 0 16px;
+  }
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    dialog[open],
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+    dialog[open] {
+      translate: 0 16px;
+    }
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 320ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after,
     ::backdrop {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       transition-duration: 0.01ms !important;
     }
   }

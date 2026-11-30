@@ -32,6 +32,31 @@ type EnrollRow = {
   end_time: string | null;
 };
 
+type SessionRow = {
+  token_hash: string;
+  users_id: number;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+};
+
+type RateLimitRow = {
+  key: string;
+  window_start: string;
+  hits: number;
+};
+
+type AuditRow = {
+  id: number;
+  created_at: string;
+  event: string;
+  users_id: number | null;
+  ip_hash: string | null;
+  request_id: string | null;
+  detail: { [key: string]: string | number | boolean | null } | null;
+};
+
 type Relation<Name extends string, Column extends string, Table extends string> = {
   foreignKeyName: Name;
   columns: [Column];
@@ -73,8 +98,31 @@ export type Database = {
           Relation<'enroll_users_id_fkey', 'users_id', 'users'>,
         ];
       };
+      sessions: {
+        Row: SessionRow;
+        Insert: Pick<SessionRow, 'token_hash' | 'users_id' | 'expires_at'> & Partial<SessionRow>;
+        Update: Partial<SessionRow>;
+        Relationships: [Relation<'sessions_users_id_fkey', 'users_id', 'users'>];
+      };
+      rate_limits: {
+        Row: RateLimitRow;
+        Insert: Pick<RateLimitRow, 'key'> & Partial<RateLimitRow>;
+        Update: Partial<RateLimitRow>;
+        Relationships: [];
+      };
+      audit_log: {
+        Row: AuditRow;
+        Insert: Pick<AuditRow, 'event'> & Partial<Omit<AuditRow, 'id'>>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      hit_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+    };
   };
 };

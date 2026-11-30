@@ -1,29 +1,42 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { PublicUser } from '@/types/models';
+import UserMenu, { EXTERNAL_LINKS } from './UserMenu';
 import BrandMark from './ui/BrandMark';
 
 interface AppHeaderProps {
-  title: string;
-  subtitle: string;
-  /** ปุ่มด้านซ้าย เช่น เมนู หรือ กลับ */
-  leading?: ReactNode;
+  user: PublicUser;
+  /** กระดิ่งแจ้งเตือน */
   children: ReactNode;
 }
 
-export default function AppHeader({ title, subtitle, leading, children }: AppHeaderProps) {
+const linkClass =
+  'relative flex min-h-11 items-center text-mist transition-colors after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-blue after:transition-transform after:duration-200 hover:text-white hover:after:scale-x-100';
+
+/** แถบเมนูเดียวกันทุกหน้า จอแคบจะย้ายลิงก์เข้าเมนูผู้ใช้ */
+export default function AppHeader({ user, children }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 border-b border-line bg-black px-4 pt-[env(safe-area-inset-top)] desk:px-6">
-      <div className="flex min-h-16 min-w-0 flex-1 items-center gap-3">
-        {leading}
-        <BrandMark />
-        <div className="min-w-0">
-          <h1 className="truncate leading-tight font-bold">{title}</h1>
-          <p className="truncate text-sm text-mist">{subtitle}</p>
+    <header
+      className="sticky top-0 z-30 border-b border-line bg-sunken pt-[env(safe-area-inset-top)]"
+      style={{ viewTransitionName: 'header' }}
+    >
+      <div className="flex min-h-16 items-center gap-3 px-4 desk:gap-8 desk:px-6">
+        <Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-md">
+          <BrandMark />
+          <span className="font-bold">ตารางเรียน</span>
+        </Link>
+        <nav className="hidden gap-6 desk:flex" aria-label="ลิงก์ที่ใช้บ่อย">
+          {EXTERNAL_LINKS.map(({ href, label }) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          {children}
+          <UserMenu user={user} />
         </div>
       </div>
-      {children}
     </header>
   );
 }
-
-export const iconButtonClass =
-  'grid size-11 shrink-0 place-items-center rounded-lg border border-edge text-white transition-colors hover:border-white';

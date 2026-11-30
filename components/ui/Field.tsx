@@ -1,5 +1,8 @@
+'use client';
+
 import {
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -7,7 +10,7 @@ import {
 } from 'react';
 
 const CONTROL =
-  'w-full min-h-11 rounded-lg border border-edge bg-panel px-3 py-2 text-base text-white placeholder:text-mist hover:border-mist focus:border-sky';
+  'w-full min-h-11 rounded-lg border border-edge bg-sunken px-3 py-2 text-base text-white transition-colors duration-150 placeholder:text-mist hover:border-white focus:border-blue focus:outline-blue';
 
 interface FieldProps {
   label: string;
@@ -34,6 +37,26 @@ export function TextField({ label, className, ...rest }: FieldProps & InputHTMLA
   );
 }
 
+export function PasswordField({ label, className, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field label={label} className={className} id={id}>
+      <div className="relative">
+        <input id={id} className={`${CONTROL} pr-16`} {...rest} type={visible ? 'text' : 'password'} />
+        <button
+          type="button"
+          className="absolute inset-y-0 right-0 min-w-14 rounded-r-lg px-3 text-sm text-sky hover:text-white"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+        >
+          {visible ? 'ซ่อน' : 'แสดง'}
+        </button>
+      </div>
+    </Field>
+  );
+}
+
 export function FileField({ label, className, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
@@ -41,7 +64,7 @@ export function FileField({ label, className, ...rest }: FieldProps & InputHTMLA
       <input
         id={id}
         type="file"
-        className="w-full rounded-lg border border-edge bg-panel text-sm text-mist file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-line file:px-4 file:font-medium file:text-white"
+        className="w-full rounded-lg border border-edge bg-sunken text-sm text-mist file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-raised file:px-4 file:font-medium file:text-white"
         {...rest}
       />
     </Field>
@@ -69,7 +92,7 @@ export function TextAreaField({ label, className, ...rest }: FieldProps & Textar
 export function FormError({ children, className = '' }: { children: ReactNode; className?: string }) {
   if (!children) return null;
   return (
-    <p role="alert" className={`border-l-2 border-danger pl-3 text-sm text-danger ${className}`}>
+    <p role="alert" className={`border-l-2 border-unsent pl-3 text-sm text-unsent ${className}`}>
       {children}
     </p>
   );

@@ -1,22 +1,16 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { getErrorMessage } from '@/lib/errors';
+import { NextResponse } from 'next/server';
+import { HttpError, parse, userRoute } from '@/lib/http';
 import { supabase } from '@/lib/supabase';
+import { subjectIdSchema } from '@/lib/validation';
 
-// GET /api/subject/[subjectId]
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ subjectId: string }> }) {
-  try {
-    const { subjectId } = await params;
+export const GET = userRoute<{ subjectId: string }>(async ({ params }) => {
+  const { data, error } = await supabase
+    .from('subject')
+    .select('subject_id, subject_name, subject_detail')
+    .eq('subject_id', parse(subjectIdSchema, params.subjectId))
+    .maybeSingle();
 
-    const { data, error } = await supabase
-      .from('subject')
-      .select('subject_id, subject_name, subject_detail')
-      .eq('subject_id', subjectId)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return NextResponse.json({ error: 'ไม่พบวิชานี้' }, { status: 404 });
-    return NextResponse.json(data);
-  } catch (err) {
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
-  }
-}
+  if (error) throw error;
+  if (!data) throw new HttpError(404, 'ไม่พบวิชานี้');
+  return NextResponse.json(data);
+});
