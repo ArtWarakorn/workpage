@@ -10,11 +10,19 @@ interface ConfirmModalProps {
   title: string;
   message: string;
   action: string;
+  pendingText?: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }
 
-export default function ConfirmModal({ title, message, action, onConfirm, onClose }: ConfirmModalProps) {
+export default function ConfirmModal({
+  title,
+  message,
+  action,
+  pendingText = 'กำลังลบ...',
+  onConfirm,
+  onClose,
+}: ConfirmModalProps) {
   const modal = useRef<ModalHandle>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +47,7 @@ export default function ConfirmModal({ title, message, action, onConfirm, onClos
         <Button variant="quiet" onClick={() => modal.current?.close()} disabled={pending}>
           ยกเลิก
         </Button>
-        <Button variant="dangerSolid" onClick={handleConfirm} pending={pending && 'กำลังลบ...'}>
+        <Button variant="dangerSolid" onClick={handleConfirm} pending={pending && pendingText}>
           {action}
         </Button>
       </div>

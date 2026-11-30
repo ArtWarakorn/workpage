@@ -1,6 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { PublicUser } from '@/types/models';
 import { hashToken, newToken } from './crypto';
@@ -32,7 +32,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const tokenHash = hashToken(token);
   const { data, error } = await supabase
     .from('sessions')
-    .select('last_seen_at, users(users_id, users_name, users_profile_url)')
+    .select('last_seen_at, users(users_id, users_name, users_profile_url, role, is_active)')
     .eq('token_hash', tokenHash)
     .is('revoked_at', null)
     .gt('expires_at', new Date().toISOString())
@@ -40,7 +40,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   // ตรวจไม่ได้ = ไม่ให้ผ่าน
   if (error) throw error;
-  if (!data) return null;
+  // บัญชีที่ถูกระงับใช้ session เดิมต่อไม่ได้
+  if (!data || !data.users.is_active) return null;
 
   const idle = Date.now() - Date.parse(data.last_seen_at);
   if (idle > IDLE_MS) return null;
@@ -55,6 +56,13 @@ export async function requirePageUser(): Promise<PublicUser> {
   const session = await getSession();
   if (!session) redirect('/login');
   return session.user;
+}
+
+/** สำหรับหน้า admin: คนที่ไม่ใช่ admin เห็นเหมือนไม่มีหน้านี้ (ต้องเรียกทุกหน้า ไม่พึ่ง layout) */
+export async function requirePageAdmin(): Promise<PublicUser> {
+  const user = await requirePageUser();
+  if (user.role !== 'admin') notFound();
+  return user;
 }
 
 /** ออก token ใหม่ทุกครั้งที่ login จึงไม่เกิด session fixation */

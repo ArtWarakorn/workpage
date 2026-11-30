@@ -4,7 +4,7 @@
 
 | หัวข้อ | มาตรการ | อยู่ที่ |
 |---|---|---|
-| A01 Broken Access Control | userId มาจาก session เสมอ, ทุก query ผูกเจ้าของ, ตรวจ Origin กัน CSRF, RLS และปิดสิทธิ์ anon/authenticated | `lib/http.ts`, `lib/session.ts`, migration |
+| A01 Broken Access Control | userId มาจาก session เสมอ, `/admin` ตรวจ role จากฐานข้อมูลทุกหน้าและทุก API (`requirePageAdmin`, `adminRoute`), ทุก query ผูกเจ้าของ, ตรวจ Origin กัน CSRF, RLS และปิดสิทธิ์ anon/authenticated | `lib/http.ts`, `lib/session.ts`, migration |
 | A02 Security Misconfiguration | CSP แบบ nonce, HSTS, nosniff, กัน iframe, ปิด X-Powered-By, จำกัดชนิดไฟล์ใน bucket | `proxy.ts`, `next.config.ts` |
 | A03 Software Supply Chain Failures | lockfile + `npm ci`, `npm audit`, ตรวจลายเซ็น package, Actions ตรึง SHA, Dependabot | `.github/` |
 | A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL | `lib/crypto.ts`, `lib/password.ts` |
@@ -17,9 +17,16 @@
 
 ## ตั้งค่า
 
-1. รัน `supabase/migrations/20261130000000_security.sql` ใน Supabase SQL Editor **ก่อน** deploy
+1. รันทุกไฟล์ใน `supabase/migrations/` ตามลำดับชื่อ ใน Supabase SQL Editor **ก่อน** deploy แล้วตั้ง admin คนแรกตามคำสั่งท้ายไฟล์ `20261130010000_admin.sql`
 2. ตั้ง `ENCRYPT_SECRET` (อย่างน้อย 32 ตัวอักษร) `SUPABASE_URL` และ `SUPABASE_SERVICE_ROLE_KEY` บน Vercel
 3. `ALERT_WEBHOOK_URL` (Slack หรือ Discord) ถ้าไม่ตั้ง จะมี log แต่ไม่มีการแจ้งเตือน
+
+## สิทธิ์ admin
+
+- `users.role = 'admin'` และ `is_active` เท่านั้นที่เข้า `/admin` ได้ คนอื่นเห็น 404 และ API ตอบ 403 พร้อมบันทึก
+- เปลี่ยนสิทธิ์ต้องยืนยันรหัสผ่านตัวเอง แก้สิทธิ์หรือสถานะของตัวเองไม่ได้
+- ฐานข้อมูลบังคับให้มี admin ที่ใช้งานได้อย่างน้อยหนึ่งคน
+- เปลี่ยนสิทธิ์หรือระงับบัญชีจะตัด session ของบัญชีนั้นทันที
 
 ## ข้อจำกัดที่ยังมี
 

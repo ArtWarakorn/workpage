@@ -16,9 +16,24 @@ export type AuditEvent =
   | 'timetable_cleared'
   | 'done_works_deleted'
   | 'cross_origin_blocked'
+  | 'login_suspended'
+  | 'admin_denied'
+  | 'admin_role_changed'
+  | 'admin_user_suspended'
+  | 'admin_user_restored'
+  | 'admin_sessions_revoked'
+  | 'admin_subject_created'
+  | 'admin_subject_updated'
+  | 'admin_subject_deleted'
   | 'server_error';
 
-const ALERT_EVENTS: ReadonlySet<AuditEvent> = new Set(['login_rate_limited', 'cross_origin_blocked', 'server_error']);
+const ALERT_EVENTS: ReadonlySet<AuditEvent> = new Set([
+  'login_rate_limited',
+  'cross_origin_blocked',
+  'server_error',
+  'admin_denied',
+  'admin_role_changed',
+]);
 
 export interface AuditContext {
   requestId: string;
