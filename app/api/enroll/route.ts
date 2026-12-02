@@ -38,7 +38,6 @@ export const POST = userRoute(async ({ request, userId }) => {
     .select()
     .single();
 
-  // WP002 = trigger ในฐานข้อมูลเจอเวลาทับ (กรณีส่งพร้อมกันจนตรวจฝั่ง server ไม่ทัน)
   if (getErrorCode(error) === 'WP002') throw new HttpError(409, 'เวลาทับกับวิชาอื่นในตาราง');
   // primary key คือ (users_id, subject_id)
   if (getErrorCode(error) === '23505') throw new HttpError(409, 'มีวิชานี้ในตารางแล้ว');

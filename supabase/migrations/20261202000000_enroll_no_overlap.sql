@@ -1,5 +1,3 @@
--- กันเวลาเรียนทับกันที่ฐานข้อมูล แม้ส่ง request พร้อมกัน (race condition)
--- รันซ้ำได้ และไม่แก้แถวเดิม (แถวที่ทับกันอยู่แล้วจะยังอยู่ แต่แก้เวลาให้ทับต่อไม่ได้)
 begin;
 
 create or replace function workpage.prevent_enroll_overlap()
@@ -12,7 +10,6 @@ begin
         return new;
     end if;
 
-    -- ล็อกต่อผู้ใช้ รายการที่เข้ามาพร้อมกันจึงต้องรอกัน คนหลังจะเห็นแถวของคนแรก
     perform pg_advisory_xact_lock(hashtext('workpage.enroll'), new.users_id);
 
     if exists (
