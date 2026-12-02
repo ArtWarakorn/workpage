@@ -38,6 +38,8 @@ export const POST = userRoute(async ({ request, userId }) => {
     .select()
     .single();
 
+  // WP002 = trigger ในฐานข้อมูลเจอเวลาทับ (กรณีส่งพร้อมกันจนตรวจฝั่ง server ไม่ทัน)
+  if (getErrorCode(error) === 'WP002') throw new HttpError(409, 'เวลาทับกับวิชาอื่นในตาราง');
   // primary key คือ (users_id, subject_id)
   if (getErrorCode(error) === '23505') throw new HttpError(409, 'มีวิชานี้ในตารางแล้ว');
   if (getErrorCode(error) === '23503') throw new HttpError(400, 'ไม่พบวิชานี้');
@@ -58,6 +60,7 @@ export const PATCH = userRoute(async ({ request, userId }) => {
     .select()
     .maybeSingle();
 
+  if (getErrorCode(error) === 'WP002') throw new HttpError(409, 'เวลาทับกับวิชาอื่นในตาราง');
   if (error) throw error;
   if (!data) throw new HttpError(404, 'ไม่พบวิชานี้ในตาราง');
   return NextResponse.json(data);
