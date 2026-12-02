@@ -10,7 +10,7 @@
 | A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL | `lib/crypto.ts`, `lib/password.ts` |
 | A05 Injection | ตรวจ input ทุกตัวด้วย Zod แบบ strict, query ผ่าน PostgREST client, React escape, CSP | `lib/validation.ts` |
 | A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server และ trigger ในฐานข้อมูล (กันส่งพร้อมกัน), อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
-| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี (นับก่อนตรวจรหัสแบบ atomic แล้วคืนโควตาเมื่อสำเร็จ จึงเหลือแต่ครั้งที่ผิด), รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
+| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี (นับก่อนตรวจรหัสแบบ atomic แล้วคืนโควตาเมื่อสำเร็จ จึงเหลือแต่ครั้งที่ผิด และมีตัวนับต่อ IP ที่นับทุกครั้งโดยไม่คืน 600 ครั้งต่อ 15 นาที กัน password spraying), รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
 | A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git | `lib/image.ts`, migration |
 | A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook, จำกัดเหตุการณ์ที่คนนอกยิงรัวได้ | `lib/audit.ts` |
 | A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ | `lib/http.ts`, `app/error.tsx` |

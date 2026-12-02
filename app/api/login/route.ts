@@ -24,8 +24,12 @@ export const POST = openRoute(async ({ request, ...context }) => {
   const { username, password } = await readJson(request, loginSchema);
   const account = pseudonymize(username.toLowerCase());
 
-  const [ipAllowed, user] = await Promise.all([allow(LIMITS.loginIp, pseudonymize(context.ip)), findUser(username)]);
-  if (!ipAllowed) {
+  const [ipAllowed, ipTotalAllowed, user] = await Promise.all([
+    allow(LIMITS.loginIp, pseudonymize(context.ip)),
+    allow(LIMITS.loginIpTotal, pseudonymize(context.ip)),
+    findUser(username),
+  ]);
+  if (!ipAllowed || !ipTotalAllowed) {
     audit('login_rate_limited', context, null, { account });
     throw tooManyRequests(LIMITS.loginIp);
   }

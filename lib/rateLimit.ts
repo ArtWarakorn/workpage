@@ -9,6 +9,7 @@ export interface RateLimit {
 
 export const LIMITS = {
   loginIp: { name: 'login-ip', limit: 150, windowSeconds: 900 },
+  loginIpTotal: { name: 'login-ip-total', limit: 600, windowSeconds: 900 },
   loginAccountIp: { name: 'login-account-ip', limit: 10, windowSeconds: 900 },
   loginAccount: { name: 'login-account', limit: 100, windowSeconds: 900 },
   // ต่อ IP และเผื่อไว้ เพราะนักศึกษาอาจใช้ Wi-Fi มหาวิทยาลัยร่วมกัน
