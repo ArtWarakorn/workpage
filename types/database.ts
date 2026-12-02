@@ -125,6 +125,10 @@ export type Database = {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
       };
+      refund_rate_limit: {
+        Args: { p_key: string };
+        Returns: undefined;
+      };
     };
   };
 };
