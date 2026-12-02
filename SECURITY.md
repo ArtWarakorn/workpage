@@ -9,8 +9,8 @@
 | A03 Software Supply Chain Failures | lockfile + `npm ci`, `npm audit`, ตรวจลายเซ็น package, Actions ตรึง SHA, Dependabot | `.github/` |
 | A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL | `lib/crypto.ts`, `lib/password.ts` |
 | A05 Injection | ตรวจ input ทุกตัวด้วย Zod แบบ strict, query ผ่าน PostgREST client, React escape, CSP | `lib/validation.ts` |
-| A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server, อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
-| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี, รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
+| A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server และ trigger ในฐานข้อมูล (กันส่งพร้อมกัน), อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
+| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี (นับเฉพาะครั้งที่ผิด), รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
 | A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git | `lib/image.ts`, migration |
 | A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook, จำกัดเหตุการณ์ที่คนนอกยิงรัวได้ | `lib/audit.ts` |
 | A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ | `lib/http.ts`, `app/error.tsx` |
@@ -35,5 +35,5 @@
 - ไม่มีการยืนยันว่าผู้สมัครเป็นเจ้าของรหัสนักศึกษา
 - แอปใช้ service role key ฝั่ง server การแยกข้อมูลผู้ใช้จึงพึ่งโค้ดใน `app/api` ส่วน RLS กันการเข้าจาก key อื่น
 - รูปโปรไฟล์เป็น public URL (ชื่อไฟล์สุ่ม)
-- การจำกัดต่อบัญชีทำให้ผู้ไม่หวังดีล็อกการ login ของบัญชีหนึ่งได้ชั่วคราว (15 นาที)
+- ตัวนับ login ที่ผิดแยกตามบัญชีและ IP คนอื่นจึงล็อกบัญชีเราจากเครื่องของเขาไม่ได้ แต่ผู้โจมตีที่มีหลาย IP ยังล็อกบัญชีหนึ่งชั่วคราวได้ (เพดานรวม 100 ครั้งที่ผิดต่อ 15 นาที)
 - git history เก่ายังมี password hash จึงต้องเปลี่ยนรหัสผ่านของบัญชีเดิม
