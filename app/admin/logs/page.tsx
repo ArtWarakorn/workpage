@@ -21,6 +21,13 @@ const EVENT_TH: Record<AuditEvent, string> = {
   register: 'สมัครสมาชิก',
   password_changed: 'เปลี่ยนรหัสผ่าน',
   password_change_failed: 'ยืนยันรหัสผ่านไม่ถูกต้อง',
+  username_changed: 'เปลี่ยนชื่อผู้ใช้',
+  profile_image_changed: 'เปลี่ยนรูปโปรไฟล์',
+  profile_image_removed: 'ลบรูปโปรไฟล์',
+  push_subscribed: 'เปิดการแจ้งเตือน',
+  push_unsubscribed: 'ปิดการแจ้งเตือน',
+  push_reminders_sent: 'ส่งแจ้งเตือนประจำวัน',
+  cron_denied: 'เรียกงานตั้งเวลาโดยไม่มีสิทธิ์',
   timetable_cleared: 'ลบตารางทั้งหมด',
   done_works_deleted: 'ลบงานที่ส่งแล้ว',
   cross_origin_blocked: 'บล็อกคำขอจากเว็บอื่น',
@@ -43,6 +50,7 @@ const WARNINGS: ReadonlySet<string> = new Set<AuditEvent>([
   'cross_origin_blocked',
   'server_error',
   'admin_denied',
+  'cron_denied',
 ]);
 
 const isEvent = (value: unknown): value is AuditEvent => typeof value === 'string' && Object.hasOwn(EVENT_TH, value);

@@ -41,7 +41,7 @@ export default function Timetable({ enrollments, detailHref, onEdit }: ScheduleP
               <div
                 aria-current={day === today ? 'date' : undefined}
                 className={`flex h-full items-center rounded-md px-2.5 text-sm ${
-                  day === today ? 'bg-white font-bold text-ink' : 'text-mist'
+                  day === today ? 'bg-white font-bold text-invert' : 'text-mist'
                 }`}
               >
                 {DAY_TH[day]}
@@ -82,7 +82,7 @@ export default function Timetable({ enrollments, detailHref, onEdit }: ScheduleP
                       </Link>
                       <button
                         type="button"
-                        className="grid w-8 shrink-0 place-items-center outline-ink -outline-offset-4 hover:bg-white"
+                        className="grid w-8 shrink-0 place-items-center outline-ink -outline-offset-4 hover:bg-white hover:text-invert"
                         onClick={() => onEdit(enroll)}
                         aria-label={`แก้ไขวันและเวลาของ ${enroll.subject_id}`}
                         title="แก้ไขวันและเวลา"

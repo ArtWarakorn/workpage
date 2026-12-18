@@ -18,6 +18,8 @@ export const LIMITS = {
   // กันคนนอกยิงรัวจน audit log เต็มและแจ้งเตือนท่วม
   auditNoise: { name: 'audit-noise', limit: 20, windowSeconds: 900 },
   write: { name: 'write-user', limit: 120, windowSeconds: 60 },
+  // ส่งแจ้งเตือนทดสอบไปเครื่องตัวเอง กันใช้ยิงรัวผ่าน push service
+  pushTest: { name: 'push-test-user', limit: 5, windowSeconds: 900 },
 } satisfies Record<string, RateLimit>;
 
 /** true = ยังไม่เกินโควตา ถ้าตรวจไม่ได้จะ throw (fail closed) */

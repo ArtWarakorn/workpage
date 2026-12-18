@@ -85,6 +85,7 @@ export async function revokeSession(tokenHash: string): Promise<void> {
   if (error) throw error;
 }
 
+/** ใช้ตอนเปลี่ยนรหัสผ่าน และ admin ระงับหรือบังคับออก: ตัดการแจ้งเตือนของทุกเครื่องด้วย ไม่ให้เครื่องที่ถูกออกยังเห็นงาน */
 export async function revokeAllSessions(userId: number): Promise<void> {
   const { error } = await supabase
     .from('sessions')
@@ -92,6 +93,8 @@ export async function revokeAllSessions(userId: number): Promise<void> {
     .eq('users_id', userId)
     .is('revoked_at', null);
   if (error) throw error;
+  const { error: pushError } = await supabase.from('push_subscriptions').delete().eq('users_id', userId);
+  if (pushError) throw pushError;
 }
 
 export async function clearSessionCookie(): Promise<void> {

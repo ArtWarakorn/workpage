@@ -42,7 +42,7 @@ export default function UserList({ users, adminId }: UserListProps) {
               <p className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 font-semibold break-words">{user.users_name}</span>
                 {user.role === 'admin' && (
-                  <span className="rounded bg-white px-2 py-0.5 text-sm font-semibold text-ink">ผู้ดูแลระบบ</span>
+                  <span className="rounded bg-white px-2 py-0.5 text-sm font-semibold text-invert">ผู้ดูแลระบบ</span>
                 )}
                 {!user.is_active && (
                   <span className="rounded bg-unsent px-2 py-0.5 text-sm font-semibold text-ink">ถูกระงับ</span>

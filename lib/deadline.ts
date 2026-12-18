@@ -23,6 +23,18 @@ export function todayInThailand(): string {
   }).format(new Date());
 }
 
+/** นาทีนับจากเที่ยงคืนตามเวลาไทย เช่น 13:05 → 785 */
+export function nowMinutesInThailand(): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const get = (type: 'hour' | 'minute') => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return get('hour') * 60 + get('minute');
+}
+
 export function todayName(): Day {
   // getUTCDay: 0 = อาทิตย์ ส่วน DAYS เริ่มที่จันทร์
   const index = (new Date(`${todayInThailand()}T00:00:00Z`).getUTCDay() + 6) % 7;

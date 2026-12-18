@@ -4,16 +4,20 @@
 
 | หัวข้อ | มาตรการ | อยู่ที่ |
 |---|---|---|
-| A01 Broken Access Control | userId มาจาก session เสมอ, `/admin` ตรวจ role จากฐานข้อมูลทุกหน้าและทุก API (`requirePageAdmin`, `adminRoute`), ทุก query ผูกเจ้าของ, ตรวจ Origin กัน CSRF, RLS และปิดสิทธิ์ anon/authenticated | `lib/http.ts`, `lib/session.ts`, migration |
-| A02 Security Misconfiguration | CSP แบบ nonce, HSTS, nosniff, กัน iframe, ปิด X-Powered-By, จำกัดชนิดไฟล์ใน bucket | `proxy.ts`, `next.config.ts` |
+| A01 Broken Access Control | userId มาจาก session เสมอ, `/admin` ตรวจ role จากฐานข้อมูลทุกหน้าและทุก API (`requirePageAdmin`, `adminRoute`), ทุก query ผูกเจ้าของ (แก้งาน, ปิดแจ้งเตือนได้เฉพาะของตัวเอง), ตรวจ Origin กัน CSRF, RLS และปิดสิทธิ์ anon/authenticated | `lib/http.ts`, `lib/session.ts`, migration |
+| A02 Security Misconfiguration | CSP แบบ nonce (`worker-src 'self'` สำหรับ service worker), HSTS, nosniff, กัน iframe, ปิด X-Powered-By, จำกัดชนิดไฟล์ใน bucket | `proxy.ts`, `next.config.ts` |
 | A03 Software Supply Chain Failures | lockfile + `npm ci`, `npm audit`, ตรวจลายเซ็น package, Actions ตรึง SHA, Dependabot | `.github/` |
-| A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL | `lib/crypto.ts`, `lib/password.ts` |
+| A04 Cryptographic Failures | session token สุ่ม 256 บิต เก็บเฉพาะ SHA-256, bcrypt, cookie `__Host-` HttpOnly Secure, ไม่มีความลับใน URL, ข้อความ push เข้ารหัสถึง browser (RFC 8291) และแสดงแค่จำนวนงาน ไม่แสดงชื่องานบนหน้าจอล็อก | `lib/crypto.ts`, `lib/password.ts` |
 | A05 Injection | ตรวจ input ทุกตัวด้วย Zod แบบ strict, query ผ่าน PostgREST client, React escape, CSP | `lib/validation.ts` |
-| A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server และ trigger ในฐานข้อมูล (กันส่งพร้อมกัน), อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body | `lib/rateLimit.ts`, `app/api/` |
-| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี (นับก่อนตรวจรหัสแบบ atomic แล้วคืนโควตาเมื่อสำเร็จ จึงเหลือแต่ครั้งที่ผิด และมีตัวนับต่อ IP ที่นับทุกครั้งโดยไม่คืน 600 ครั้งต่อ 15 นาที กัน password spraying), รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่อง | `app/api/login`, `app/api/me/password` |
-| A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git | `lib/image.ts`, migration |
+| A06 Insecure Design | rate limit ร่วมทุก instance, ตรวจเวลาทับที่ server และ trigger ในฐานข้อมูล (กันส่งพร้อมกัน), อัปโหลดได้หลังสร้างบัญชีเท่านั้น, จำกัดขนาด body, แจ้งเตือนไม่เกิน 10 เครื่องต่อบัญชี (trigger), ส่งแจ้งเตือนประจำวันครั้งเดียวต่อวัน (`push_reminder_log`), ส่งทดสอบ 5 ครั้งต่อ 15 นาที | `lib/rateLimit.ts`, `app/api/` |
+| A07 Authentication Failures | จำกัดการลอง login ต่อ IP และต่อบัญชี (นับก่อนตรวจรหัสแบบ atomic แล้วคืนโควตาเมื่อสำเร็จ จึงเหลือแต่ครั้งที่ผิด และมีตัวนับต่อ IP ที่นับทุกครั้งโดยไม่คืน 600 ครั้งต่อ 15 นาที กัน password spraying), รหัสผ่านขั้นต่ำ 8 ตัวและกันรหัสยอดนิยม, session หมดอายุและเพิกถอนได้, เปลี่ยนรหัสผ่านแล้วออกทุกเครื่องและตัดการแจ้งเตือนทุกเครื่อง, ออกจากระบบแล้วปิดแจ้งเตือนเครื่องนั้น, cron ต้องมี `CRON_SECRET` (เทียบแบบ timing-safe, ไม่ตั้ง = ปฏิเสธ) | `app/api/login`, `app/api/me/password` |
+| A08 Software or Data Integrity Failures | ตรวจชนิดรูปจากเนื้อไฟล์, constraint ในฐานข้อมูล, migration อยู่ใน git, service worker เปิดได้เฉพาะหน้าในเว็บนี้ ไม่เชื่อ URL ที่มากับข้อความ | `lib/image.ts`, migration |
 | A09 Security Logging and Alerting Failures | audit log ที่แอปแก้หรือลบไม่ได้, IP ถูก HMAC, แจ้งเตือนผ่าน webhook, จำกัดเหตุการณ์ที่คนนอกยิงรัวได้ | `lib/audit.ts` |
-| A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ | `lib/http.ts`, `app/error.tsx` |
+| A10 Mishandling of Exceptional Conditions | จับ error ที่เดียว, ไม่ส่งรายละเอียดภายในให้ผู้ใช้, ตรวจสิทธิ์ไม่ได้ = ปฏิเสธ, push service ตอบ 404/410 = ลบเครื่องนั้น, timeout 10 วินาที | `lib/http.ts`, `app/error.tsx` |
+
+## SSRF ของการแจ้งเตือน
+
+server ส่ง request ไปที่ `endpoint` ที่ browser ให้มา จึงรับเฉพาะ https ของ push service จริง (FCM, Mozilla, Apple, WNS) ไม่รับ port อื่นหรือ user:pass ตรวจทั้งตอนสมัครและตอนส่ง (`lib/push.ts`) และฐานข้อมูลบังคับ `https://` อีกชั้น endpoint เป็น URL ลับของเครื่องจึงไม่บันทึกลง log
 
 ## ตั้งค่า
 

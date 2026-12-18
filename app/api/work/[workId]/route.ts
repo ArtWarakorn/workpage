@@ -1,21 +1,29 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { HttpError, parse, readJson, userRoute } from '@/lib/http';
 import { supabase } from '@/lib/supabase';
-import { workIdSchema, workStatusSchema } from '@/lib/validation';
+import { editWorkSchema, workIdSchema, workStatusSchema } from '@/lib/validation';
 
 type Params = { workId: string };
+
+/** body มี work_status = เปลี่ยนสถานะ นอกนั้น = แก้หัวข้อ วันส่ง รายละเอียด (schema แต่ละแบบไม่รับ field อื่น) */
+function parseChange(body: unknown) {
+  if (typeof body === 'object' && body !== null && 'work_status' in body) return parse(workStatusSchema, body);
+  const edit = parse(editWorkSchema, body);
+  return { ...edit, work_detail: edit.work_detail?.trim() || null };
+}
 
 // เฉพาะงานของตัวเอง: งานคนอื่นตอบ 404 เหมือนไม่มีอยู่
 export const PATCH = userRoute<Params>(async ({ request, params, userId }) => {
   const workId = parse(workIdSchema, params.workId);
-  const { work_status } = await readJson(request, workStatusSchema);
+  const change = parseChange(await readJson(request, z.unknown()));
 
   const { data, error } = await supabase
     .from('work')
-    .update({ work_status })
+    .update(change)
     .eq('work_id', workId)
     .eq('users_id', userId)
-    .select()
+    .select('*, subject:subject_id (subject_name)')
     .maybeSingle();
 
   if (error) throw error;

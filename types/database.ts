@@ -59,6 +59,20 @@ type AuditRow = {
   detail: { [key: string]: string | number | boolean | null } | null;
 };
 
+type PushSubscriptionRow = {
+  id: number;
+  users_id: number;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+};
+
+type PushReminderLogRow = {
+  users_id: number;
+  sent_on: string;
+};
+
 type Relation<Name extends string, Column extends string, Table extends string> = {
   foreignKeyName: Name;
   columns: [Column];
@@ -111,6 +125,18 @@ export type Database = {
         Insert: Pick<RateLimitRow, 'key'> & Partial<RateLimitRow>;
         Update: Partial<RateLimitRow>;
         Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: Pick<PushSubscriptionRow, 'users_id' | 'endpoint' | 'p256dh' | 'auth'> & Partial<Omit<PushSubscriptionRow, 'id'>>;
+        Update: Partial<Omit<PushSubscriptionRow, 'id'>>;
+        Relationships: [Relation<'push_subscriptions_users_id_fkey', 'users_id', 'users'>];
+      };
+      push_reminder_log: {
+        Row: PushReminderLogRow;
+        Insert: PushReminderLogRow;
+        Update: Record<string, never>;
+        Relationships: [Relation<'push_reminder_log_users_id_fkey', 'users_id', 'users'>];
       };
       audit_log: {
         Row: AuditRow;

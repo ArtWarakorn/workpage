@@ -9,7 +9,7 @@ const VARIANTS = {
   secondary: 'border border-edge text-white hover:border-sky hover:text-sky',
   quiet: 'text-mist hover:bg-raised hover:text-white',
   danger: 'text-unsent hover:bg-unsent hover:text-ink',
-  dangerSolid: 'bg-unsent text-ink hover:bg-white',
+  dangerSolid: 'bg-unsent text-ink hover:bg-white hover:text-invert',
 };
 
 export type ButtonVariant = keyof typeof VARIANTS;

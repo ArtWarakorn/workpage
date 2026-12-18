@@ -12,12 +12,12 @@ import Icon from '@/components/ui/Icon';
 import Spinner from '@/components/ui/Spinner';
 import Tabs from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import WorkCard from '@/components/work/WorkCard';
+import WorkFormModal from '@/components/work/WorkFormModal';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { animateUpdate } from '@/lib/motion';
 import type { PublicUser, Subject, Work } from '@/types/models';
-import AddWorkModal from './AddWorkModal';
-import WorkCard from './WorkCard';
 
 type Filter = 'all' | 'pending' | 'done';
 
@@ -44,7 +44,7 @@ export default function DetailClient({
   const [subject, setSubject] = useState(initialSubject);
   const [works, setWorks] = useState(initialWorks ?? []);
   const [loading, setLoading] = useState(!initialSubject || !initialWorks);
-  const [modal, setModal] = useState<'add' | 'delete' | null>(null);
+  const [modal, setModal] = useState<{ type: 'add' } | { type: 'delete' } | { type: 'edit'; work: Work } | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -173,7 +173,7 @@ export default function DetailClient({
               {subjectId} {subject?.subject_detail}
             </p>
           </div>
-          <Button className="shrink-0 max-desk:hidden" onClick={() => setModal('add')}>
+          <Button className="shrink-0 max-desk:hidden" onClick={() => setModal({ type: 'add' })}>
             <Icon name="plus" /> เพิ่มงาน
           </Button>
         </div>
@@ -203,13 +203,18 @@ export default function DetailClient({
         ) : (
           <ul className="flex flex-col gap-3">
             {visibleWorks.map((work) => (
-              <WorkCard key={work.work_id} work={work} onToggle={() => saveStatus(work.work_id, !work.work_status)} />
+              <WorkCard
+                key={work.work_id}
+                work={work}
+                onToggle={() => saveStatus(work.work_id, !work.work_status)}
+                onEdit={() => setModal({ type: 'edit', work })}
+              />
             ))}
           </ul>
         )}
 
         {doneCount > 0 && (
-          <Button variant="danger" className="mt-6 -ml-4" onClick={() => setModal('delete')}>
+          <Button variant="danger" className="mt-6 -ml-4" onClick={() => setModal({ type: 'delete' })}>
             ลบงานที่ส่งแล้ว ({doneCount})
           </Button>
         )}
@@ -219,13 +224,13 @@ export default function DetailClient({
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden short:pt-1.5 short:pb-1.5"
         style={{ viewTransitionName: 'bottom-bar' }}
       >
-        <Button className="w-full" onClick={() => setModal('add')}>
+        <Button className="w-full" onClick={() => setModal({ type: 'add' })}>
           <Icon name="plus" /> เพิ่มงาน
         </Button>
       </div>
 
-      {modal === 'add' && (
-        <AddWorkModal
+      {modal?.type === 'add' && (
+        <WorkFormModal
           subjectId={subjectId}
           onClose={closeModal}
           onSaved={() => {
@@ -235,7 +240,19 @@ export default function DetailClient({
           }}
         />
       )}
-      {modal === 'delete' && (
+      {modal?.type === 'edit' && (
+        <WorkFormModal
+          subjectId={subjectId}
+          work={modal.work}
+          onClose={closeModal}
+          onSaved={(saved) => {
+            setWorks((prev) => prev.map((w) => (w.work_id === saved.work_id ? saved : w)));
+            toast('บันทึกการแก้ไขแล้ว');
+            afterChange();
+          }}
+        />
+      )}
+      {modal?.type === 'delete' && (
         <ConfirmModal
           title="ลบงานที่ส่งแล้ว?"
           message={`งานที่ส่งแล้ว ${doneCount} รายการในวิชานี้จะถูกลบและกู้คืนไม่ได้`}

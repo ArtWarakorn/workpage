@@ -14,6 +14,13 @@ export type AuditEvent =
   | 'register'
   | 'password_changed'
   | 'password_change_failed'
+  | 'username_changed'
+  | 'profile_image_changed'
+  | 'profile_image_removed'
+  | 'push_subscribed'
+  | 'push_unsubscribed'
+  | 'push_reminders_sent'
+  | 'cron_denied'
   | 'timetable_cleared'
   | 'done_works_deleted'
   | 'cross_origin_blocked'
@@ -34,6 +41,7 @@ const ALERT_EVENTS: ReadonlySet<AuditEvent> = new Set([
   'server_error',
   'admin_denied',
   'admin_role_changed',
+  'cron_denied',
 ]);
 
 /** เหตุการณ์ที่คนนอกทำให้เกิดได้ไม่จำกัด (login_failed ถูกจำกัดด้วยโควตา login อยู่แล้ว) */
@@ -42,6 +50,7 @@ const THROTTLED_EVENTS: ReadonlySet<AuditEvent> = new Set([
   'cross_origin_blocked',
   'server_error',
   'admin_denied',
+  'cron_denied',
 ]);
 
 async function isNoise(event: AuditEvent, ipHash: string): Promise<boolean> {

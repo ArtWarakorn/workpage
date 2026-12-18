@@ -41,14 +41,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className="pointer-events-auto flex min-h-12 animate-toast items-center gap-3 rounded-lg bg-white py-1 pr-2 pl-4 font-medium text-ink"
+            className="pointer-events-auto flex min-h-12 animate-toast items-center gap-3 rounded-lg bg-white py-1 pr-2 pl-4 font-medium text-invert"
           >
             <Icon name="check" />
             <span className="pr-2">{toast.message}</span>
             {toast.undo && (
               <button
                 type="button"
-                className="min-h-10 rounded-md px-3 font-bold text-ink underline underline-offset-4 outline-ink hover:bg-sky"
+                className="min-h-10 rounded-md px-3 font-bold text-invert underline underline-offset-4 outline-invert hover:bg-sky hover:text-ink"
                 onClick={() => {
                   toast.undo?.();
                   setToast(null);

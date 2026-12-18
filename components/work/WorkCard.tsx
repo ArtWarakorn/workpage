@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import DeadlineBadge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
@@ -8,9 +9,12 @@ import type { Work } from '@/types/models';
 interface WorkCardProps {
   work: Work;
   onToggle: () => void;
+  onEdit: () => void;
+  /** หน้ารวมงาน: แสดงรหัสและชื่อวิชาพร้อมลิงก์ */
+  showSubject?: boolean;
 }
 
-export default function WorkCard({ work, onToggle }: WorkCardProps) {
+export default function WorkCard({ work, onToggle, onEdit, showSubject = false }: WorkCardProps) {
   const sent = Boolean(work.work_status);
   const deadline = getDeadline(work.work_date_end);
 
@@ -26,6 +30,14 @@ export default function WorkCard({ work, onToggle }: WorkCardProps) {
           <Icon name={sent ? 'check' : 'clock'} className="size-4" />
           {sent ? 'ส่งแล้ว' : 'ยังไม่ส่ง'}
         </p>
+        {showSubject && (
+          <Link
+            href={`/dashboard/detail/${encodeURIComponent(work.subject_id)}`}
+            className="mt-1 inline-block text-sm text-sky hover:text-white"
+          >
+            {work.subject_id} {work.subject?.subject_name}
+          </Link>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className={`min-w-0 text-lg font-semibold break-words ${sent ? 'text-mist' : ''}`}>{work.work_title}</h3>
           {!sent && deadline.urgency !== 'nodate' && <DeadlineBadge deadline={deadline} />}
@@ -38,20 +50,24 @@ export default function WorkCard({ work, onToggle }: WorkCardProps) {
           {work.work_date_start && <span>สั่งเมื่อ {formatThaiDate(work.work_date_start)}</span>}
         </p>
       </div>
-      <Button
-        variant={sent ? 'quiet' : 'primary'}
-        className="shrink-0 sm:self-center"
-        onClick={onToggle}
-        aria-label={`${sent ? 'ยกเลิกการส่ง' : 'บันทึกว่าส่งแล้ว'}: ${work.work_title}`}
-      >
-        {sent ? (
-          'ยกเลิกการส่ง'
-        ) : (
-          <>
-            <Icon name="check" /> บันทึกว่าส่งแล้ว
-          </>
-        )}
-      </Button>
+      <div className="grid shrink-0 grid-cols-[auto_1fr] gap-2 sm:flex sm:self-center">
+        <Button variant="quiet" onClick={onEdit} aria-label={`แก้ไขงาน: ${work.work_title}`}>
+          <Icon name="edit" className="size-4" /> แก้ไข
+        </Button>
+        <Button
+          variant={sent ? 'quiet' : 'primary'}
+          onClick={onToggle}
+          aria-label={`${sent ? 'ยกเลิกการส่ง' : 'บันทึกว่าส่งแล้ว'}: ${work.work_title}`}
+        >
+          {sent ? (
+            'ยกเลิกการส่ง'
+          ) : (
+            <>
+              <Icon name="check" /> บันทึกว่าส่งแล้ว
+            </>
+          )}
+        </Button>
+      </div>
     </li>
   );
 }

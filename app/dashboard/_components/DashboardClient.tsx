@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import AppHeader from '@/components/AppHeader';
 import NotificationCenter from '@/components/notifications/NotificationCenter';
-import Button from '@/components/ui/Button';
+import Button, { buttonClass } from '@/components/ui/Button';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import { FormError } from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
@@ -15,7 +16,9 @@ import type { Enrollment, PublicUser, Subject } from '@/types/models';
 import AddEnrollModal from './AddEnrollModal';
 import EditEnrollModal from './EditEnrollModal';
 import ScheduleList from './ScheduleList';
+import ShareScheduleModal from './ShareScheduleModal';
 import Timetable from './Timetable';
+import TodayCard from './TodayCard';
 
 interface DashboardClientProps {
   user: PublicUser;
@@ -24,7 +27,7 @@ interface DashboardClientProps {
   initialSubjects: Subject[] | null;
 }
 
-type OpenModal = { type: 'add' } | { type: 'clear' } | { type: 'edit'; enrollment: Enrollment };
+type OpenModal = { type: 'add' } | { type: 'clear' } | { type: 'share' } | { type: 'edit'; enrollment: Enrollment };
 
 export default function DashboardClient({ user, initialEnrollments, initialSubjects }: DashboardClientProps) {
   const [enrollments, setEnrollments] = useState(initialEnrollments ?? []);
@@ -92,9 +95,19 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
       <main className="pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-28 pl-[max(1rem,env(safe-area-inset-left))] desk:px-6 desk:pb-12">
         <div className="mb-6 flex items-center justify-between gap-4">
           <h1 className="text-2xl font-bold desk:text-3xl">ตารางเรียนของฉัน</h1>
-          <Button className="max-desk:hidden" onClick={() => setModal({ type: 'add' })}>
-            <Icon name="plus" /> เพิ่มวิชา
-          </Button>
+          <div className="flex gap-2 max-desk:hidden">
+            <Link href="/dashboard/works" className={buttonClass('secondary')}>
+              งานทั้งหมด
+            </Link>
+            {enrollments.length > 0 && (
+              <Button variant="secondary" onClick={() => setModal({ type: 'share' })}>
+                <Icon name="share" /> แชร์ตาราง
+              </Button>
+            )}
+            <Button onClick={() => setModal({ type: 'add' })}>
+              <Icon name="plus" /> เพิ่มวิชา
+            </Button>
+          </div>
         </div>
 
         <FormError className="mb-4">{error}</FormError>
@@ -109,6 +122,7 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
           </div>
         ) : (
           <>
+            <TodayCard enrollments={enrollments} detailHref={scheduleProps.detailHref} />
             <Timetable {...scheduleProps} />
             <ScheduleList {...scheduleProps} />
             <Button variant="danger" className="mt-6 -ml-4" onClick={() => setModal({ type: 'clear' })}>
@@ -120,10 +134,19 @@ export default function DashboardClient({ user, initialEnrollments, initialSubje
 
       {enrollments.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-sunken px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] desk:hidden short:pt-1.5 short:pb-1.5">
-          <Button className="w-full" onClick={() => setModal({ type: 'add' })}>
-            <Icon name="plus" /> เพิ่มวิชา
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setModal({ type: 'share' })}>
+              <Icon name="share" /> แชร์
+            </Button>
+            <Button className="flex-1" onClick={() => setModal({ type: 'add' })}>
+              <Icon name="plus" /> เพิ่มวิชา
+            </Button>
+          </div>
         </div>
+      )}
+
+      {modal?.type === 'share' && (
+        <ShareScheduleModal enrollments={enrollments} userName={user.users_name} onClose={closeModal} />
       )}
 
       {modal?.type === 'add' && (

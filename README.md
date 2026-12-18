@@ -89,12 +89,18 @@ Open [http://localhost:3000](http://localhost:3000) to view it locally.
 SUPABASE_URL=your_supabase_url
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ENCRYPT_SECRET=random_32_byte_hex
+
+# Optional: push notifications (run supabase/migrations/20261218000000_push_notifications.sql first)
+VAPID_PUBLIC_KEY=    # npx web-push generate-vapid-keys
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:you@example.com
+CRON_SECRET=random_32_byte_hex   # Vercel Cron sends it to /api/cron/reminders
 ```
 
 ## 🗺️ Roadmap / Ideas for Future Improvement
 
-- [ ] Due date reminders / notifications
-- [ ] Mark tasks complete + progress tracking per subject
+- [x] Due date reminders / notifications (Web Push, daily at 07:00 Thai time)
+- [x] Mark tasks complete + progress tracking per subject
 - [ ] Weekly/monthly workload overview
 - [ ] Mobile-optimized UI polish
 - [ ] Export schedule/tasks to calendar (Google Calendar sync)

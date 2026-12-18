@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { EXTERNAL_LINKS } from '@/lib/links';
+import { disablePush } from '@/lib/pushClient';
 import type { PublicUser } from '@/types/models';
 import ChangePasswordModal from './ChangePasswordModal';
 import Icon from './ui/Icon';
@@ -28,6 +29,8 @@ export default function UserMenu({ user }: { user: PublicUser }) {
   const handleLogout = async () => {
     setLogoutFailed(false);
     try {
+      // ปิดแจ้งเตือนก่อนออก ถ้าไม่สำเร็จก็ยังออกจากระบบได้
+      await disablePush().catch(() => {});
       await api('/api/logout', { method: 'POST' });
       router.replace('/login');
       router.refresh();
@@ -71,6 +74,12 @@ export default function UserMenu({ user }: { user: PublicUser }) {
               จัดการระบบ
             </Link>
           )}
+          <Link href="/dashboard/works" className={itemClass} onClick={close}>
+            งานทั้งหมด
+          </Link>
+          <Link href="/dashboard/settings" className={itemClass} onClick={close}>
+            ตั้งค่าบัญชี
+          </Link>
           <button
             type="button"
             className={itemClass}

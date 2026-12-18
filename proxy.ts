@@ -23,6 +23,8 @@ export function proxy(request: NextRequest) {
     "style-src-attr 'unsafe-inline'",
     `img-src 'self' blob: data: ${supabaseOrigin}`,
     "font-src 'self'",
+    // service worker ของการแจ้งเตือน (script-src ที่มี strict-dynamic ไม่นับ 'self' จึงต้องระบุแยก)
+    "worker-src 'self'",
     `connect-src 'self'${isDev ? ' ws:' : ''}`,
     "object-src 'none'",
     "base-uri 'none'",

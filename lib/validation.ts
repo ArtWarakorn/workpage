@@ -28,16 +28,19 @@ export const scheduleSchema = z
   )
   .refine((s) => toMinutes(s.end_time) > toMinutes(s.start_time), 'เวลาออกต้องมากกว่าเวลาเริ่ม');
 
+const workFields = {
+  work_title: z.string(INVALID).trim().min(1, 'กรุณาใส่หัวข้องาน').max(200, 'หัวข้อยาวได้ไม่เกิน 200 ตัวอักษร'),
+  work_date_end: z.iso.date('วันที่ส่งไม่ถูกต้อง').nullable(),
+  work_detail: z.string(INVALID).max(5000, 'รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร').nullable(),
+};
+
 export const newWorkSchema = z.strictObject(
-  {
-    subject_id: subjectIdSchema,
-    work_title: z.string(INVALID).trim().min(1, 'กรุณาใส่หัวข้องาน').max(200, 'หัวข้อยาวได้ไม่เกิน 200 ตัวอักษร'),
-    work_date_end: z.iso.date('วันที่ส่งไม่ถูกต้อง').nullable(),
-    work_detail: z.string(INVALID).max(5000, 'รายละเอียดยาวได้ไม่เกิน 5,000 ตัวอักษร').nullable(),
-    work_status: z.boolean(INVALID),
-  },
+  { subject_id: subjectIdSchema, ...workFields, work_status: z.boolean(INVALID) },
   INVALID,
 );
+
+/** แก้หัวข้อ วันส่ง รายละเอียด (ย้ายวิชาไม่ได้ และไม่ยุ่งกับสถานะ) */
+export const editWorkSchema = z.strictObject(workFields, INVALID);
 
 export const workStatusSchema = z.strictObject({ work_status: z.boolean(INVALID) }, INVALID);
 
@@ -64,16 +67,18 @@ export const newPasswordSchema = z
   .refine((p) => new TextEncoder().encode(p).length <= 72, 'รหัสผ่านยาวเกินไป')
   .refine((p) => !COMMON_PASSWORDS.has(p.toLowerCase()), 'รหัสผ่านนี้เดาง่ายเกินไป');
 
+export const usernameSchema = z
+  .string(INVALID)
+  .trim()
+  .min(3, 'ชื่อผู้ใช้ต้องยาวอย่างน้อย 3 ตัวอักษร')
+  .max(50, 'ชื่อผู้ใช้ยาวได้ไม่เกิน 50 ตัวอักษร')
+  .regex(/^[\p{L}\p{M}\p{N}_. -]+$/u, 'ชื่อผู้ใช้มีอักขระที่ใช้ไม่ได้');
+
 export const registerSchema = z
   .strictObject(
     {
       users_id: z.string(INVALID).regex(/^\d{1,9}$/, 'รหัสนักศึกษาต้องเป็นตัวเลขไม่เกิน 9 หลัก'),
-      users_name: z
-        .string(INVALID)
-        .trim()
-        .min(3, 'ชื่อผู้ใช้ต้องยาวอย่างน้อย 3 ตัวอักษร')
-        .max(50, 'ชื่อผู้ใช้ยาวได้ไม่เกิน 50 ตัวอักษร')
-        .regex(/^[\p{L}\p{M}\p{N}_. -]+$/u, 'ชื่อผู้ใช้มีอักขระที่ใช้ไม่ได้'),
+      users_name: usernameSchema,
       password: newPasswordSchema,
     },
     INVALID,
@@ -125,3 +130,27 @@ export const changePasswordSchema = z
     INVALID,
   )
   .refine((c) => c.current_password !== c.new_password, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม');
+
+/** เปลี่ยนชื่อผู้ใช้ (ชื่อที่ใช้ login) ต้องยืนยันด้วยรหัสผ่านปัจจุบัน */
+export const changeUsernameSchema = z.strictObject(
+  {
+    users_name: usernameSchema,
+    current_password: z.string('กรุณากรอกรหัสผ่านปัจจุบัน').min(1, 'กรุณากรอกรหัสผ่านปัจจุบัน').max(200, INVALID),
+  },
+  INVALID,
+);
+
+// base64url ไม่มี padding: p256dh = 65 byte, auth = 16 byte (ตรงกับ check constraint ในฐานข้อมูล)
+const base64url = (chars: number) => z.string(INVALID).regex(new RegExp(`^[A-Za-z0-9_-]{${chars}}$`), INVALID);
+
+/** รูปแบบจาก PushSubscription.toJSON() ของ browser */
+export const pushSubscriptionSchema = z.strictObject(
+  {
+    endpoint: z.url({ protocol: /^https$/, error: INVALID }).max(1000, INVALID),
+    expirationTime: z.number(INVALID).nullable().optional(),
+    keys: z.strictObject({ p256dh: base64url(87), auth: base64url(22) }, INVALID),
+  },
+  INVALID,
+);
+
+export const pushEndpointSchema = z.strictObject({ endpoint: z.string(INVALID).max(1000, INVALID) }, INVALID);
