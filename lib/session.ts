@@ -97,6 +97,17 @@ export async function revokeAllSessions(userId: number): Promise<void> {
   if (pushError) throw pushError;
 }
 
+export async function releasePushFromOthers(endpoint: string, userId: number): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('push_subscriptions')
+    .delete()
+    .eq('endpoint', endpoint)
+    .neq('users_id', userId)
+    .select('users_id');
+  if (error) throw error;
+  return data[0]?.users_id ?? null;
+}
+
 export async function clearSessionCookie(): Promise<void> {
   (await cookies()).set(COOKIE, '', { ...cookieOptions, maxAge: 0 });
 }

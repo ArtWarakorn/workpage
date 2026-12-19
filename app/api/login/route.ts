@@ -4,7 +4,7 @@ import { pseudonymize } from '@/lib/crypto';
 import { HttpError, openRoute, readJson, tooManyRequests } from '@/lib/http';
 import { hashPassword, needsRehash, verifyPassword } from '@/lib/password';
 import { LIMITS, allow, refund } from '@/lib/rateLimit';
-import { createSession } from '@/lib/session';
+import { createSession, releasePushFromOthers } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { loginSchema } from '@/lib/validation';
 
@@ -21,7 +21,7 @@ async function findUser(username: string) {
 }
 
 export const POST = openRoute(async ({ request, ...context }) => {
-  const { username, password } = await readJson(request, loginSchema);
+  const { username, password, push_endpoint } = await readJson(request, loginSchema);
   const account = pseudonymize(username.toLowerCase());
 
   const [ipAllowed, ipTotalAllowed, user] = await Promise.all([
@@ -64,6 +64,9 @@ export const POST = openRoute(async ({ request, ...context }) => {
     throw new HttpError(403, 'บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ');
   }
 
+  const previousOwner = push_endpoint ? await releasePushFromOthers(push_endpoint, user.users_id) : null;
+  if (previousOwner !== null) audit('push_unsubscribed', context, previousOwner);
+
   await createSession(user.users_id);
   if (needsRehash(user.password)) {
     after(async () => {
@@ -77,5 +80,5 @@ export const POST = openRoute(async ({ request, ...context }) => {
     });
   }
   audit('login_success', context, user.users_id);
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, push_released: previousOwner !== null });
 });

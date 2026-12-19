@@ -62,6 +62,22 @@ export async function enablePush(publicKey: string): Promise<void> {
   }
 }
 
+export async function getPushEndpoint(): Promise<string | undefined> {
+  if (!isPushSupported()) return undefined;
+  return (await currentSubscription())?.endpoint;
+}
+
+export async function clearPushAfterLogin(isOtherAccount: boolean): Promise<void> {
+  if (!isPushSupported()) return;
+  const registration = await getRegistration();
+  if (!registration) return;
+  try {
+    if (isOtherAccount) await (await registration.pushManager.getSubscription())?.unsubscribe();
+  } finally {
+    (await registration.getNotifications()).forEach((notification) => notification.close());
+  }
+}
+
 /** ปิดบนเครื่องนี้ ใช้ทั้งในหน้าตั้งค่าและตอนออกจากระบบ (เครื่องใช้ร่วมกันจะไม่เห็นงานของคนก่อน) */
 export async function disablePush(): Promise<void> {
   if (!isPushSupported()) return;

@@ -48,6 +48,7 @@ export const loginSchema = z.strictObject(
   {
     username: z.string('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').trim().min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(100, INVALID),
     password: z.string('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').min(1, 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน').max(200, INVALID),
+    push_endpoint: z.string().max(1000).optional().catch(undefined),
   },
   'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน',
 );

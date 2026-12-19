@@ -8,6 +8,7 @@ import Button, { buttonClass } from '@/components/ui/Button';
 import { FormError, PasswordField, TextField } from '@/components/ui/Field';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import { clearPushAfterLogin, getPushEndpoint } from '@/lib/pushClient';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,7 +26,12 @@ export default function LoginPage() {
     setError('');
     setIsLoading(true);
     try {
-      await api('/api/login', { method: 'POST', body: form });
+      const push_endpoint = await getPushEndpoint().catch(() => undefined);
+      const { push_released } = await api<{ push_released: boolean }>('/api/login', {
+        method: 'POST',
+        body: { ...form, push_endpoint },
+      });
+      await clearPushAfterLogin(push_released).catch(() => {});
       router.replace('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err));
