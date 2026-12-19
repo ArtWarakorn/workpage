@@ -15,7 +15,7 @@ import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { useInstallTarget } from '@/lib/installApp';
 import { MAX_IMAGE_BYTES } from '@/lib/image';
-import { disablePush, enablePush, getPushState, resumePush, type PushState } from '@/lib/pushClient';
+import { checkPush, disablePush, enablePush, getPushState, type PushState } from '@/lib/pushClient';
 import { applyTheme, type Theme } from '@/lib/theme';
 import type { PublicUser } from '@/types/models';
 
@@ -220,7 +220,7 @@ function InstallSection() {
   );
 }
 
-const PUSH_HINT: Record<Exclude<PushState, 'checking' | 'off' | 'on'>, string> = {
+const PUSH_HINT: Record<'unsupported' | 'denied', string> = {
   unsupported:
     'browser นี้ใช้การแจ้งเตือนไม่ได้ ต้องเปิดเว็บผ่าน https บน iPhone/iPad ให้กดแชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนนั้น (iOS 16.4 ขึ้นไป)',
   denied: 'การแจ้งเตือนของเว็บนี้ถูกปิดไว้ใน browser เปิดได้ที่การตั้งค่าเว็บไซต์ของ browser แล้วกลับมาที่หน้านี้',
@@ -231,22 +231,30 @@ function NotificationSection({ vapidPublicKey }: { vapidPublicKey: string | null
   const [state, setState] = useState<PushState>('checking');
   const [pending, setPending] = useState<'enable' | 'disable' | 'test' | null>(null);
   const [error, setError] = useState('');
+  const [checkCount, setCheckCount] = useState(0);
 
   useEffect(() => {
     if (!vapidPublicKey) return;
     let active = true;
-    getPushState()
-      .then(async (current) => {
-        const isOff = current === 'on' && !(await resumePush());
-        if (active) setState(isOff ? 'off' : current);
+    checkPush(vapidPublicKey)
+      .then((current) => {
+        if (active) setState(current);
       })
-      .catch(() => {
-        if (active) setState('off');
+      .catch((err: unknown) => {
+        if (!active) return;
+        setState('unknown');
+        setError(getErrorMessage(err));
       });
     return () => {
       active = false;
     };
-  }, [vapidPublicKey]);
+  }, [vapidPublicKey, checkCount]);
+
+  const recheck = () => {
+    setError('');
+    setState('checking');
+    setCheckCount((count) => count + 1);
+  };
 
   const run = async (action: 'enable' | 'disable' | 'test') => {
     if (!vapidPublicKey) return;
@@ -267,7 +275,7 @@ function NotificationSection({ vapidPublicKey }: { vapidPublicKey: string | null
       }
     } catch (err) {
       setError(getErrorMessage(err));
-      const current = await getPushState().catch((): PushState => 'off');
+      const current = await getPushState(vapidPublicKey).catch((): PushState => 'unknown');
       setState(action === 'enable' && current === 'on' ? 'off' : current);
     } finally {
       setPending(null);
@@ -288,10 +296,22 @@ function NotificationSection({ vapidPublicKey }: { vapidPublicKey: string | null
         <p className="text-sm text-mist">กำลังตรวจสอบ...</p>
       ) : state === 'unsupported' || state === 'denied' ? (
         <p className="text-sm text-mist">{PUSH_HINT[state]}</p>
-      ) : state === 'off' ? (
-        <Button onClick={() => run('enable')} pending={pending === 'enable' && 'กำลังเปิด...'}>
-          <Icon name="bell" /> เปิดการแจ้งเตือนบนเครื่องนี้
-        </Button>
+      ) : state === 'unknown' ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-mist">ตรวจสอบไม่ได้ว่าเครื่องนี้เปิดการแจ้งเตือนอยู่หรือไม่ ลองใหม่หรือรีเฟรชหน้านี้</p>
+          <Button variant="secondary" onClick={recheck}>
+            ลองใหม่
+          </Button>
+        </div>
+      ) : state === 'off' || state === 'rekey' ? (
+        <div className="flex flex-col items-start gap-3">
+          {state === 'rekey' && (
+            <p className="text-sm text-unsent">กุญแจการแจ้งเตือนของระบบเปลี่ยนแล้ว เครื่องนี้จะไม่ได้รับแจ้งเตือนจนกว่าจะกดเปิดอีกครั้ง</p>
+          )}
+          <Button onClick={() => run('enable')} pending={pending === 'enable' && 'กำลังเปิด...'}>
+            <Icon name="bell" /> เปิดการแจ้งเตือนบนเครื่องนี้
+          </Button>
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-sent">

@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export type PushState = 'checking' | 'unsupported' | 'denied' | 'off' | 'on';
+export type PushState = 'checking' | 'unsupported' | 'denied' | 'off' | 'rekey' | 'on' | 'unknown';
 
 /** Push ใช้ได้เฉพาะ https หรือ localhost และบน iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4 ขึ้นไป) */
 export const isPushSupported = () =>
@@ -24,11 +24,13 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return (await (await getRegistration())?.pushManager.getSubscription()) ?? null;
 }
 
-export async function getPushState(): Promise<PushState> {
+export async function getPushState(publicKey?: string): Promise<PushState> {
   if (!isPushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   const subscription = await currentSubscription();
-  return subscription && Notification.permission === 'granted' ? 'on' : 'off';
+  if (!subscription || Notification.permission !== 'granted') return 'off';
+  const currentKey = subscription.options.applicationServerKey;
+  return publicKey && currentKey && !sameKey(currentKey, decodeKey(publicKey)) ? 'rekey' : 'on';
 }
 
 const OWNER_KEY = 'push-owner';
@@ -62,24 +64,36 @@ export async function syncPush(): Promise<void> {
   if (subscription) await bindPush(subscription);
 }
 
-export async function resumePush(): Promise<boolean> {
-  const subscription = await currentSubscription();
-  if (!subscription) return false;
+async function getBinding(subscription: PushSubscription): Promise<'active' | 'lost' | 'none'> {
   const { active, released, owner } = await api<{ active: boolean; released: boolean; owner: string }>(
     '/api/push/status',
     { method: 'POST', body: { endpoint: subscription.endpoint } },
   );
   if (released) {
     await clearPreviousPush(true);
-    return false;
+    return 'none';
   }
   if (active) {
     saveOwner(owner);
-    return true;
+    return 'active';
   }
-  if (readOwner() !== owner) return false;
-  await bindPush(subscription);
-  return true;
+  return readOwner() === owner ? 'lost' : 'none';
+}
+
+export async function resumePush(): Promise<boolean> {
+  const subscription = await currentSubscription();
+  if (!subscription) return false;
+  const binding = await getBinding(subscription);
+  if (binding === 'lost') await bindPush(subscription);
+  return binding !== 'none';
+}
+
+export async function checkPush(publicKey: string): Promise<PushState> {
+  const state = await getPushState(publicKey);
+  if (state === 'on') return (await resumePush()) ? 'on' : 'off';
+  if (state !== 'rekey') return state;
+  const subscription = await currentSubscription();
+  return subscription && (await getBinding(subscription)) !== 'none' ? 'rekey' : 'off';
 }
 
 export async function enablePush(publicKey: string): Promise<void> {
@@ -93,6 +107,7 @@ export async function enablePush(publicKey: string): Promise<void> {
   let subscription = await registration.pushManager.getSubscription();
   // กุญแจของ server เปลี่ยน: subscription เดิมใช้ส่งไม่ได้แล้ว
   if (subscription && !sameKey(subscription.options.applicationServerKey, key)) {
+    await api('/api/push/subscription', { method: 'DELETE', body: { endpoint: subscription.endpoint } }).catch(() => {});
     await subscription.unsubscribe();
     subscription = null;
   }
