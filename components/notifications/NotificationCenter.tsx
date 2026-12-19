@@ -140,8 +140,9 @@ export default function NotificationCenter({
       router.refresh();
       if (sent) toast('บันทึกว่าส่งแล้ว', () => saveStatus(workId, false));
     } catch (err) {
-      setStatus(workId, !sent);
-      setSaveError(getErrorMessage(err));
+      animateUpdate(() => setStatus(workId, !sent));
+      if (sent) setSaveError(getErrorMessage(err));
+      else toast(`เลิกทำไม่สำเร็จ: ${getErrorMessage(err)}`, undefined, true);
     } finally {
       pendingSaves.current -= 1;
       if (pendingSaves.current === 0 && loadPending.current) load();

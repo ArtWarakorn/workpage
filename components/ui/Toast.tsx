@@ -9,9 +9,10 @@ interface Toast {
   id: number;
   message: string;
   undo?: () => void;
+  failed: boolean;
 }
 
-type ShowToast = (message: string, undo?: () => void) => void;
+type ShowToast = (message: string, undo?: () => void, failed?: boolean) => void;
 
 const ToastContext = createContext<ShowToast>(() => {});
 
@@ -20,8 +21,8 @@ export const useToast = () => useContext(ToastContext);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
 
-  const show = useCallback<ShowToast>((message, undo) => {
-    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, undo }));
+  const show = useCallback<ShowToast>((message, undo, failed = false) => {
+    setToast((prev) => ({ id: (prev?.id ?? 0) + 1, message, undo, failed }));
   }, []);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className="pointer-events-auto flex min-h-12 animate-toast items-center gap-3 rounded-lg bg-white py-1 pr-2 pl-4 font-medium text-invert"
           >
-            <Icon name="check" />
+            <Icon name={toast.failed ? 'x' : 'check'} />
             <span className="pr-2">{toast.message}</span>
             {toast.undo && (
               <button
