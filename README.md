@@ -99,7 +99,7 @@ CRON_SECRET=random_32_byte_hex   # Vercel Cron sends it to /api/cron/reminders
 
 ## 🗺️ Roadmap / Ideas for Future Improvement
 
-- [x] Due date reminders / notifications (Web Push, daily at 07:00 Thai time)
+- [x] Due date reminders / notifications (Web Push, daily between 07:00 and 08:00 Thai time)
 - [x] Mark tasks complete + progress tracking per subject
 - [ ] Weekly/monthly workload overview
 - [ ] Mobile-optimized UI polish
