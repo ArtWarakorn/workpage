@@ -9,6 +9,7 @@ const PATHS = {
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   x: 'M4 4l16 16M20 4 4 20',
   share: 'M12 15V4m-4 4 4-4 4 4M5 13v7h14v-7',
+  download: 'M12 4v11m-4-4 4 4 4-4M5 20h14',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 } as const;
 

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import CreatorFooter from '@/components/CreatorFooter';
 import TechLogo, { type LogoName } from '@/components/TechLogo';
+import InstallIosButton from '@/components/InstallIosButton';
 import HomeDemo from '@/components/home/HomeDemo';
 import BrandMark from '@/components/ui/BrandMark';
 import { buttonClass } from '@/components/ui/Button';
@@ -101,6 +102,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-2">
               {mainAction}
+              <InstallIosButton />
               <a href="#tech" className={buttonClass('quiet')}>
                 พัฒนาด้วยอะไร
               </a>

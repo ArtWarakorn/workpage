@@ -6,12 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import AppHeader from '@/components/AppHeader';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
+import InstallIosButton from '@/components/InstallIosButton';
 import Button from '@/components/ui/Button';
 import { FormError, PasswordField, TextField } from '@/components/ui/Field';
 import Icon from '@/components/ui/Icon';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import { useInstallTarget } from '@/lib/installApp';
 import { MAX_IMAGE_BYTES } from '@/lib/image';
 import { disablePush, enablePush, getPushState, syncPush, type PushState } from '@/lib/pushClient';
 import { applyTheme, type Theme } from '@/lib/theme';
@@ -209,6 +211,15 @@ function UsernameSection({ user }: { user: PublicUser }) {
   );
 }
 
+function InstallSection() {
+  if (useInstallTarget() === 'none') return null;
+  return (
+    <Section title="ติดตั้งแอป" description="เปิดเต็มจอจากไอคอนบนหน้าจอโฮม และรับการแจ้งเตือนบน iPhone ได้ (iOS 16.4 ขึ้นไป)">
+      <InstallIosButton />
+    </Section>
+  );
+}
+
 const PUSH_HINT: Record<Exclude<PushState, 'checking' | 'off' | 'on'>, string> = {
   unsupported:
     'browser นี้ใช้การแจ้งเตือนไม่ได้ ต้องเปิดเว็บผ่าน https บน iPhone/iPad ให้กดแชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนนั้น (iOS 16.4 ขึ้นไป)',
@@ -370,6 +381,7 @@ export default function SettingsClient({ user, initialTheme, vapidPublicKey }: S
           <AvatarSection user={user} />
           <UsernameSection key={user.users_name} user={user} />
           <ThemeSection initialTheme={initialTheme} />
+          <InstallSection />
           <NotificationSection vapidPublicKey={vapidPublicKey} />
           <Section title="รหัสผ่าน" description="เปลี่ยนรหัสผ่านแล้วอุปกรณ์อื่นจะถูกออกจากระบบ">
             <Button variant="secondary" onClick={() => setChangingPassword(true)}>
