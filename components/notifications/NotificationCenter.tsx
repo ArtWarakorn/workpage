@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useDismiss } from '@/components/useDismiss';
 import { api } from '@/lib/api';
 import { formatThaiDate } from '@/lib/date';
-import { getDeadline, type Urgency } from '@/lib/deadline';
+import { getDeadline, todayInThailand, type Urgency } from '@/lib/deadline';
 import { getErrorMessage } from '@/lib/errors';
 import { animateUpdate } from '@/lib/motion';
 import type { Subject, Work } from '@/types/models';
@@ -24,6 +24,10 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'today', label: 'ส่งวันนี้' },
   { value: 'soon', label: '1-3 วัน' },
 ];
+
+const REFRESH_MS = 60_000;
+const DAY_CHECK_MS = 15_000;
+const RETURN_GAP_MS = 2_000;
 
 interface NotificationCenterProps {
   /** เรียกหลังบันทึกสถานะงานสำเร็จ */
@@ -43,31 +47,69 @@ export default function NotificationCenter({
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [, setToday] = useState(todayInThailand);
+  const latestLoad = useRef(0);
+  const lastLoadAt = useRef(0);
+  const loadPending = useRef(false);
+  const pendingSaves = useRef(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const toast = useToast();
   const close = useCallback(() => setIsOpen(false), []);
   useDismiss(wrapperRef, isOpen, close);
 
-  useEffect(() => {
-    let active = true;
+  const load = useCallback(() => {
+    loadPending.current = true;
+    if (pendingSaves.current > 0) return;
+    const id = ++latestLoad.current;
+    lastLoadAt.current = performance.now();
+    const isLatest = () => id === latestLoad.current;
     api<Work[]>('/api/work')
       .then((data) => {
-        if (!active) return;
+        if (!isLatest()) return;
         setWorks(data);
-        setError('');
+        setLoadError('');
       })
       .catch((err: unknown) => {
-        if (active) setError(getErrorMessage(err));
+        if (isLatest()) setLoadError(getErrorMessage(err));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!isLatest()) return;
+        loadPending.current = false;
+        setLoading(false);
       });
+  }, []);
+
+  useEffect(() => {
+    load();
     return () => {
-      active = false;
+      latestLoad.current += 1;
+      loadPending.current = false;
     };
-  }, [refreshKey]);
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    const checkDay = () => setToday(todayInThailand());
+    const refresh = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    const handleReturn = () => {
+      checkDay();
+      if (performance.now() - lastLoadAt.current > RETURN_GAP_MS) refresh();
+    };
+    const dayTimer = setInterval(checkDay, DAY_CHECK_MS);
+    const refreshTimer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', handleReturn);
+    window.addEventListener('focus', handleReturn);
+    return () => {
+      clearInterval(dayTimer);
+      clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', handleReturn);
+      window.removeEventListener('focus', handleReturn);
+    };
+  }, [load]);
 
   const subjectNames = useMemo(() => new Map(subjects.map((s) => [s.subject_id, s.subject_name])), [subjects]);
 
@@ -76,7 +118,9 @@ export default function NotificationCenter({
 
   // Optimistic update: เปลี่ยนหน้าจอก่อน แล้วย้อนกลับเฉพาะงานนั้นถ้าบันทึกไม่สำเร็จ
   const saveStatus = async (workId: number, sent: boolean) => {
-    setError('');
+    setSaveError('');
+    latestLoad.current += 1;
+    pendingSaves.current += 1;
     animateUpdate(() => setStatus(workId, sent));
     try {
       await api(`/api/work/${workId}`, { method: 'PATCH', body: { work_status: sent } });
@@ -86,7 +130,10 @@ export default function NotificationCenter({
       if (sent) toast('บันทึกว่าส่งแล้ว', () => saveStatus(workId, false));
     } catch (err) {
       setStatus(workId, !sent);
-      setError(getErrorMessage(err));
+      setSaveError(getErrorMessage(err));
+    } finally {
+      pendingSaves.current -= 1;
+      if (pendingSaves.current === 0 && loadPending.current) load();
     }
   };
 
@@ -103,6 +150,7 @@ export default function NotificationCenter({
   const countOf = (value: Filter) =>
     value === 'all' ? urgentTasks.length : urgentTasks.filter((t) => t.deadline.urgency === value).length;
 
+  const error = saveError || loadError;
   const total = urgentTasks.length;
   const displayTasks = filter === 'all' ? urgentTasks : urgentTasks.filter((t) => t.deadline.urgency === filter);
   return (
