@@ -131,25 +131,19 @@ export async function sendDailyReminders(requestId: string) {
     }
   }
 
-  // จองสิทธิ์ส่งของวันนี้ก่อน: cron ที่รันซ้ำจะได้แถวว่างกลับมา จึงไม่ส่งซ้ำ
-  let claimed: { users_id: number }[] = [];
-  if (counts.size > 0) {
-    const { data, error: claimError } = await supabase
-      .from('push_reminder_log')
-      .upsert(
-        [...counts.keys()].map((users_id) => ({ users_id, sent_on: today })),
-        { onConflict: 'users_id,sent_on', ignoreDuplicates: true },
-      )
-      .select('users_id');
-    if (claimError) throw claimError;
-    claimed = data;
-  }
-
+  let users = 0;
   let sent = 0;
   let removed = 0;
-  for (const { users_id } of claimed) {
-    const c = counts.get(users_id);
-    if (!c) continue;
+  for (const [users_id, c] of counts) {
+    // จองสิทธิ์ส่งของวันนี้ก่อน: cron ที่รันซ้ำจะได้แถวว่างกลับมา จึงไม่ส่งซ้ำ
+    const { data: claimed, error: claimError } = await supabase
+      .from('push_reminder_log')
+      .upsert({ users_id, sent_on: today }, { onConflict: 'users_id,sent_on', ignoreDuplicates: true })
+      .select('users_id');
+    if (claimError) throw claimError;
+    if (claimed.length === 0) continue;
+
+    users += 1;
     const targets = subscriptions.filter((s) => s.users_id === users_id);
     const result = await sendToTargets(
       targets,
@@ -158,11 +152,20 @@ export async function sendDailyReminders(requestId: string) {
     );
     sent += result.sent;
     removed += result.removed;
+
+    if (result.sent === 0) {
+      const { error: releaseError } = await supabase
+        .from('push_reminder_log')
+        .delete()
+        .eq('users_id', users_id)
+        .eq('sent_on', today);
+      if (releaseError) console.error(JSON.stringify({ requestId, reminderReleaseFailed: releaseError.message }));
+    }
   }
 
   // เก็บประวัติไว้แค่ 30 วัน
   const { error: cleanupError } = await supabase.from('push_reminder_log').delete().lt('sent_on', addDays(today, -30));
   if (cleanupError) console.error(JSON.stringify({ requestId, reminderLogCleanupFailed: cleanupError.message }));
 
-  return { users: claimed.length, sent, removed };
+  return { users, sent, removed };
 }
