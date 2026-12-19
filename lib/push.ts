@@ -86,6 +86,41 @@ export async function sendToTargets(targets: Target[], message: PushMessage, req
   return { sent, removed: gone.length };
 }
 
+const PAGE_SIZE = 1000;
+const ACCOUNTS_AT_ONCE = 20;
+
+async function fetchAll<T>(
+  fetchPage: (afterId: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  getId: (row: T) => number,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let afterId = 0;
+  for (;;) {
+    const { data, error } = await fetchPage(afterId);
+    if (error) throw error;
+    const last = data?.at(-1);
+    if (!data || !last) return rows;
+    rows.push(...data);
+    afterId = getId(last);
+  }
+}
+
+async function forEachAtOnce<T>(items: T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
+  const queue = items.values();
+  const errors: unknown[] = [];
+  const work = async () => {
+    for (const item of queue) {
+      try {
+        await run(item);
+      } catch (err) {
+        errors.push(err);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: limit }, work));
+  if (errors.length > 0) throw errors[0];
+}
+
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -105,24 +140,38 @@ export async function sendDailyReminders(requestId: string) {
   const today = todayInThailand();
   const tomorrow = addDays(today, 1);
 
-  const { data: subscriptions, error } = await supabase
-    .from('push_subscriptions')
-    .select('id, users_id, endpoint, p256dh, auth, users!inner(is_active)')
-    .eq('users.is_active', true);
-  if (error) throw error;
+  const subscriptions = await fetchAll(
+    (afterId) =>
+      supabase
+        .from('push_subscriptions')
+        .select('id, users_id, endpoint, p256dh, auth, users!inner(is_active)')
+        .eq('users.is_active', true)
+        .gt('id', afterId)
+        .order('id')
+        .limit(PAGE_SIZE),
+    (s) => s.id,
+  );
 
-  const userIds = [...new Set(subscriptions.map((s) => s.users_id))];
+  const targetsOf = new Map<number, Target[]>();
+  for (const s of subscriptions) targetsOf.set(s.users_id, [...(targetsOf.get(s.users_id) ?? []), s]);
+  const userIds = [...targetsOf.keys()];
   const counts = new Map<number, { overdue: number; today: number; tomorrow: number }>();
 
   for (let i = 0; i < userIds.length; i += 200) {
-    const { data: works, error: worksError } = await supabase
-      .from('work')
-      .select('users_id, work_date_end')
-      .in('users_id', userIds.slice(i, i + 200))
-      .or('work_status.is.null,work_status.eq.false')
-      .gte('work_date_end', addDays(today, -7))
-      .lte('work_date_end', tomorrow);
-    if (worksError) throw worksError;
+    const works = await fetchAll(
+      (afterId) =>
+        supabase
+          .from('work')
+          .select('work_id, users_id, work_date_end')
+          .in('users_id', userIds.slice(i, i + 200))
+          .or('work_status.is.null,work_status.eq.false')
+          .gte('work_date_end', addDays(today, -7))
+          .lte('work_date_end', tomorrow)
+          .gt('work_id', afterId)
+          .order('work_id')
+          .limit(PAGE_SIZE),
+      (w) => w.work_id,
+    );
 
     for (const work of works) {
       if (work.users_id === null || !work.work_date_end) continue;
@@ -137,19 +186,18 @@ export async function sendDailyReminders(requestId: string) {
   let users = 0;
   let sent = 0;
   let removed = 0;
-  for (const [users_id, c] of counts) {
+  await forEachAtOnce([...counts], ACCOUNTS_AT_ONCE, async ([users_id, c]) => {
     // จองสิทธิ์ส่งของวันนี้ก่อน: cron ที่รันซ้ำจะได้แถวว่างกลับมา จึงไม่ส่งซ้ำ
     const { data: claimed, error: claimError } = await supabase
       .from('push_reminder_log')
       .upsert({ users_id, sent_on: today }, { onConflict: 'users_id,sent_on', ignoreDuplicates: true })
       .select('users_id');
     if (claimError) throw claimError;
-    if (claimed.length === 0) continue;
+    if (claimed.length === 0) return;
 
     users += 1;
-    const targets = subscriptions.filter((s) => s.users_id === users_id);
     const result = await sendToTargets(
-      targets,
+      targetsOf.get(users_id) ?? [],
       { title: 'งานใกล้ถึงกำหนดส่ง', body: reminderBody(c), tag: 'daily-reminder' },
       requestId,
     );
@@ -164,7 +212,7 @@ export async function sendDailyReminders(requestId: string) {
         .eq('sent_on', today);
       if (releaseError) console.error(JSON.stringify({ requestId, reminderReleaseFailed: releaseError.message }));
     }
-  }
+  });
 
   // เก็บประวัติไว้แค่ 30 วัน
   const { error: cleanupError } = await supabase.from('push_reminder_log').delete().lt('sent_on', addDays(today, -30));

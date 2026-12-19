@@ -4,7 +4,7 @@ import { audit } from '@/lib/audit';
 import { HttpError, openRoute } from '@/lib/http';
 import { isPushConfigured, sendDailyReminders } from '@/lib/push';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
