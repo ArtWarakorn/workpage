@@ -7,6 +7,16 @@ import Modal, { type ModalHandle } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
+import { getPushState, syncPush } from '@/lib/pushClient';
+
+async function keepPushOnThisDevice(): Promise<boolean> {
+  try {
+    if ((await getPushState()) === 'on') await syncPush();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export default function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
@@ -29,8 +39,13 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
         method: 'POST',
         body: { current_password: form.current, new_password: form.next },
       });
+      const isPushKept = await keepPushOnThisDevice();
       modal.current?.close();
-      toast('เปลี่ยนรหัสผ่านแล้ว อุปกรณ์อื่นถูกออกจากระบบ');
+      toast(
+        isPushKept
+          ? 'เปลี่ยนรหัสผ่านแล้ว อุปกรณ์อื่นถูกออกจากระบบ'
+          : 'เปลี่ยนรหัสผ่านแล้ว แต่การแจ้งเตือนบนเครื่องนี้หยุดทำงาน เปิดหรือรีเฟรชหน้าตั้งค่าบัญชีเพื่อใช้งานต่อ',
+      );
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
