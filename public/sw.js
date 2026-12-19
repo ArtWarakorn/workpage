@@ -17,6 +17,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body: text(data.body, 300),
       tag: text(data.tag, 50) || 'workpage',
+      renotify: true,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       lang: 'th',
