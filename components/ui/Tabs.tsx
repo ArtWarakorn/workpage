@@ -6,7 +6,7 @@ interface TabsProps<T extends string> {
   /** ชื่อไม่ซ้ำในหน้า ใช้ให้เส้นใต้เลื่อนไปหาแท็บที่เลือก */
   name: string;
   label: string;
-  items: { value: T; label: string; count: number }[];
+  items: { value: T; label: string; count?: number }[];
   value: T;
   onChange: (value: T) => void;
 }

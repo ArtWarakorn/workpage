@@ -90,6 +90,17 @@ export default function NotificationCenter({
     };
   }, [load, refreshKey]);
 
+  const retry = () => {
+    setLoadError('');
+    setLoading(true);
+    load();
+  };
+
+  const toggle = () => {
+    if (!isOpen && loadError) retry();
+    setIsOpen(!isOpen);
+  };
+
   useEffect(() => {
     const checkDay = () => setToday(todayInThailand());
     const refresh = () => {
@@ -150,7 +161,7 @@ export default function NotificationCenter({
   const countOf = (value: Filter) =>
     value === 'all' ? urgentTasks.length : urgentTasks.filter((t) => t.deadline.urgency === value).length;
 
-  const error = saveError || loadError;
+  const isCountUnknown = works.length === 0 && (loading || loadError !== '');
   const total = urgentTasks.length;
   const displayTasks = filter === 'all' ? urgentTasks : urgentTasks.filter((t) => t.deadline.urgency === filter);
   return (
@@ -158,7 +169,7 @@ export default function NotificationCenter({
       <button
         type="button"
         className="relative grid size-11 shrink-0 place-items-center rounded-lg transition-colors hover:bg-raised"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={toggle}
         aria-expanded={isOpen}
         aria-label={total > 0 ? `การแจ้งเตือนงาน ${total} รายการ` : 'การแจ้งเตือนงาน'}
       >
@@ -177,22 +188,34 @@ export default function NotificationCenter({
             <Tabs
               name="notif"
               label="กรองงานที่ต้องรีบส่ง"
-              items={FILTERS.map((f) => ({ ...f, count: countOf(f.value) }))}
+              items={FILTERS.map((f) => ({ ...f, count: isCountUnknown ? undefined : countOf(f.value) }))}
               value={filter}
               onChange={setFilter}
             />
-            {error && (
+            {saveError && (
               <p role="alert" className="mt-3 text-sm text-unsent">
-                {error}
+                {saveError}
               </p>
+            )}
+            {loadError && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p role="alert" className="text-sm text-unsent">
+                  โหลดงานไม่สำเร็จ: {loadError}
+                </p>
+                <Button variant="secondary" className="text-sm" onClick={retry}>
+                  ลองใหม่
+                </Button>
+              </div>
             )}
           </div>
 
           <div className="overflow-y-auto overscroll-contain p-4">
-            {loading ? (
-              <p className="py-6 text-mist">กำลังโหลดการแจ้งเตือน...</p>
-            ) : displayTasks.length === 0 ? (
-              <p className="py-6 text-mist">ไม่มีงานที่ต้องรีบส่งในหมวดนี้</p>
+            {displayTasks.length === 0 ? (
+              loading ? (
+                <p className="py-6 text-mist">กำลังโหลดการแจ้งเตือน...</p>
+              ) : (
+                !loadError && <p className="py-6 text-mist">ไม่มีงานที่ต้องรีบส่งในหมวดนี้</p>
+              )
             ) : (
               <ul className="flex flex-col gap-3">
                 {displayTasks.map((task) => (
