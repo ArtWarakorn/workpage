@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { audit } from '@/lib/audit';
 import { getErrorCode } from '@/lib/errors';
 import { HttpError, readJson, userRoute } from '@/lib/http';
-import { isAllowedEndpoint, isPushConfigured } from '@/lib/push';
+import { isAllowedEndpoint, isPushConfigured, pushOwnerKey } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { pushEndpointSchema, pushSubscriptionSchema } from '@/lib/validation';
 
@@ -23,7 +23,7 @@ export const POST = userRoute(async ({ request, userId, ...context }) => {
   if (error) throw error;
 
   audit('push_subscribed', context, userId);
-  return NextResponse.json({ success: true }, { status: 201 });
+  return NextResponse.json({ success: true, owner: pushOwnerKey(userId) }, { status: 201 });
 });
 
 // ปิดแจ้งเตือนบนเครื่องนี้ ลบได้เฉพาะของตัวเอง

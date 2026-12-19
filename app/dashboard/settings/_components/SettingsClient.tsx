@@ -15,7 +15,7 @@ import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { useInstallTarget } from '@/lib/installApp';
 import { MAX_IMAGE_BYTES } from '@/lib/image';
-import { disablePush, enablePush, getPushState, syncPush, type PushState } from '@/lib/pushClient';
+import { disablePush, enablePush, getPushState, resumePush, type PushState } from '@/lib/pushClient';
 import { applyTheme, type Theme } from '@/lib/theme';
 import type { PublicUser } from '@/types/models';
 
@@ -237,8 +237,8 @@ function NotificationSection({ vapidPublicKey }: { vapidPublicKey: string | null
     let active = true;
     getPushState()
       .then(async (current) => {
-        if (current === 'on') await syncPush();
-        if (active) setState(current);
+        const isOff = current === 'on' && !(await resumePush());
+        if (active) setState(isOff ? 'off' : current);
       })
       .catch(() => {
         if (active) setState('off');
@@ -267,7 +267,8 @@ function NotificationSection({ vapidPublicKey }: { vapidPublicKey: string | null
       }
     } catch (err) {
       setError(getErrorMessage(err));
-      setState(await getPushState().catch((): PushState => 'off'));
+      const current = await getPushState().catch((): PushState => 'off');
+      setState(action === 'enable' && current === 'on' ? 'off' : current);
     } finally {
       setPending(null);
     }

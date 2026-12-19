@@ -7,11 +7,20 @@ import Modal, { type ModalHandle } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { api } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
-import { getPushState, syncPush } from '@/lib/pushClient';
+import { getPushState, resumePush, syncPush } from '@/lib/pushClient';
 
-async function keepPushOnThisDevice(): Promise<boolean> {
+async function checkPushOnThisDevice(): Promise<boolean | null> {
   try {
-    if ((await getPushState()) === 'on') await syncPush();
+    return (await getPushState()) === 'on' && (await resumePush());
+  } catch {
+    return null;
+  }
+}
+
+async function keepPushOnThisDevice(wasPushOn: boolean | null): Promise<boolean> {
+  if (wasPushOn === null) return false;
+  try {
+    if (wasPushOn) await syncPush();
     return true;
   } catch {
     return false;
@@ -35,11 +44,12 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
     setError('');
     setIsSaving(true);
     try {
+      const wasPushOn = await checkPushOnThisDevice();
       await api('/api/me/password', {
         method: 'POST',
         body: { current_password: form.current, new_password: form.next },
       });
-      const isPushKept = await keepPushOnThisDevice();
+      const isPushKept = await keepPushOnThisDevice(wasPushOn);
       modal.current?.close();
       toast(
         isPushKept

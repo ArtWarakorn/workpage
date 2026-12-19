@@ -1,5 +1,6 @@
 import 'server-only';
 import { WebPushError, sendNotification } from 'web-push';
+import { pseudonymize } from './crypto';
 import { todayInThailand } from './deadline';
 import { supabase } from './supabase';
 
@@ -32,6 +33,8 @@ function getVapidDetails() {
 }
 
 export const isPushConfigured = () => getVapidDetails() !== null;
+
+export const pushOwnerKey = (userId: number) => pseudonymize(`push-owner:${userId}`);
 
 export interface PushMessage {
   title: string;

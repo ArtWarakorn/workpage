@@ -31,10 +31,55 @@ export async function getPushState(): Promise<PushState> {
   return subscription && Notification.permission === 'granted' ? 'on' : 'off';
 }
 
+const OWNER_KEY = 'push-owner';
+
+function readOwner(): string | null {
+  try {
+    return localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveOwner(owner: string | null) {
+  try {
+    if (owner === null) localStorage.removeItem(OWNER_KEY);
+    else localStorage.setItem(OWNER_KEY, owner);
+  } catch {}
+}
+
+async function bindPush(subscription: PushSubscription): Promise<void> {
+  const { owner } = await api<{ owner: string }>('/api/push/subscription', {
+    method: 'POST',
+    body: subscription.toJSON(),
+  });
+  saveOwner(owner);
+}
+
 /** ส่ง subscription ของเครื่องนี้ให้ server อีกครั้ง (server อาจลบไปตอนเปลี่ยนรหัสผ่าน) */
 export async function syncPush(): Promise<void> {
   const subscription = await currentSubscription();
-  if (subscription) await api('/api/push/subscription', { method: 'POST', body: subscription.toJSON() });
+  if (subscription) await bindPush(subscription);
+}
+
+export async function resumePush(): Promise<boolean> {
+  const subscription = await currentSubscription();
+  if (!subscription) return false;
+  const { active, released, owner } = await api<{ active: boolean; released: boolean; owner: string }>(
+    '/api/push/status',
+    { method: 'POST', body: { endpoint: subscription.endpoint } },
+  );
+  if (released) {
+    await clearPreviousPush(true);
+    return false;
+  }
+  if (active) {
+    saveOwner(owner);
+    return true;
+  }
+  if (readOwner() !== owner) return false;
+  await bindPush(subscription);
+  return true;
 }
 
 export async function enablePush(publicKey: string): Promise<void> {
@@ -54,7 +99,7 @@ export async function enablePush(publicKey: string): Promise<void> {
   subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
 
   try {
-    await api('/api/push/subscription', { method: 'POST', body: subscription.toJSON() });
+    await bindPush(subscription);
   } catch (err) {
     // server ไม่รับ: ไม่เก็บ subscription ค้างไว้ในเครื่อง
     await subscription.unsubscribe();
@@ -67,7 +112,7 @@ export async function getPushEndpoint(): Promise<string | undefined> {
   return (await currentSubscription())?.endpoint;
 }
 
-export async function clearPushAfterLogin(isOtherAccount: boolean): Promise<void> {
+export async function clearPreviousPush(isOtherAccount: boolean): Promise<void> {
   if (!isPushSupported()) return;
   const registration = await getRegistration();
   if (!registration) return;
@@ -83,6 +128,7 @@ export async function disablePush(): Promise<void> {
   if (!isPushSupported()) return;
   const subscription = await currentSubscription();
   if (!subscription) return;
+  saveOwner(null);
   try {
     await api('/api/push/subscription', { method: 'DELETE', body: { endpoint: subscription.endpoint } });
   } finally {
